@@ -7,6 +7,9 @@
 <!-- Der Browser verbietet dieser Seite jede Netzwerkverbindung: Einträge können das Gerät nicht verlassen. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1C1B22" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FAF7F2'/%3E%3Ccircle cx='25' cy='32' r='15' fill='%23DCD0F5'/%3E%3Ccircle cx='39' cy='32' r='15' fill='%23C8EBD5' fill-opacity='.85'/%3E%3C/svg%3E">
 <title>Therapiebox</title>
 <style>
 :root {
@@ -208,7 +211,10 @@ dialog h2 { color: var(--fg); font-size: 20px; }
 .gross-text { font-size: 26px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 18px; }
 /* Körper-Check */
 .kc { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
-svg.koerper { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+/* Laptop quer ist niedrig: die Figur richtet sich nach der Bildschirmhöhe, damit nichts unter den Rand rutscht. */
+svg.koerper { width: 100%; max-width: 280px; height: auto; max-height: max(360px, calc(100vh - 190px)); display: block; margin: 0 auto;
+  cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.heat svg.koerper { max-height: max(320px, calc(100vh - 260px)); }
 svg.koerper.still { cursor: default; }
 .figur > * { fill: var(--figur); }
 .figur .glied { fill: none; stroke: var(--figur); stroke-linecap: round; stroke-linejoin: round; }
@@ -251,8 +257,15 @@ svg.koerper.still { cursor: default; }
   .fokus { grid-template-columns: minmax(0, 1fr); }
   .rand { flex-direction: row; position: static; order: -1; }
   .rand button { flex: 1; flex-direction: row; justify-content: center; padding: 8px; }
-  .kc { grid-template-columns: minmax(0, 1fr); }
+  .kc { grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 16px; }
   .woerterliste { columns: 1; }
+}
+@media (max-width: 600px) { .kc { grid-template-columns: minmax(0, 1fr); } }
+/* Niedrige Bildschirme (Laptop quer): weniger Luft oben */
+@media (max-height: 760px) and (min-width: 601px) {
+  main { padding-top: 20px; }
+  .modulkopf { margin-bottom: 12px; }
+  .titel-klein { margin: 12px 0 6px; }
 }
 /* Tablet hochkant: schmale Leiste nur mit Symbolen */
 @media (max-width: 980px) {
@@ -561,7 +574,71 @@ addEventListener('storage', e => {
   laden(); render();
   toast('In einem anderen Fenster geändert, neu geladen.');
 });
-const exportieren = () => download('therapiebox-' + heute() + '.json', JSON.stringify(D, null, 1));
+function exportieren() {
+  download('therapiebox-' + heute() + '.json', JSON.stringify(D, null, 1));
+  D.einstellungen.letzteSicherung = heute();
+  speichern();
+}
+const LISTEN_MIT_ID = ['eintraege', 'strategien', 'schritte', 'koerper', 'briefe', 'todos'];
+const hatDaten = () => LISTEN_MIT_ID.concat('tage').some(k => D[k].length);
+// Wo liegen die Daten? Jeder Browser (und jedes eingebettete Fenster) hat einen eigenen, getrennten Speicher.
+function speicherort() {
+  const marken = (navigator.userAgentData && navigator.userAgentData.brands || []).map(b => b.brand).join(' ');
+  // Eingebettete Windows-Fenster (WebView2, z. B. aus GoodNotes) haben window.chrome.webview, ein echtes Edge nicht.
+  const eingebettet = (window.chrome && window.chrome.webview) || /WebView/i.test(marken);
+  const browser = eingebettet ? 'eingebettetes Fenster (z. B. GoodNotes)' : /Edge/i.test(marken) || /Edg\//.test(navigator.userAgent) ? 'Edge'
+    : /Chrome/i.test(marken) ? 'Chrome' : /Firefox/i.test(navigator.userAgent) ? 'Firefox' : /Safari/i.test(navigator.userAgent) ? 'Safari' : 'Browser';
+  const fenster = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches ? 'als App' : 'im Browser';
+  return browser + ' · ' + fenster + ' · ' + (location.protocol === 'file:' ? 'lokale Datei' : location.host);
+}
+// Fragt den Browser, ob er den Speicher dieser Seite von sich aus leeren darf (z. B. bei Platzmangel).
+function schutzAnzeige() {
+  const el = h('span', null, 'wird geprüft …');
+  if (!(navigator.storage && navigator.storage.persisted)) { el.textContent = 'unbekannt (Browser gibt keine Auskunft)'; return el; }
+  navigator.storage.persisted()
+    .then(ja => ja || (navigator.storage.persist ? navigator.storage.persist() : false))
+    .then(ja => { el.textContent = ja ? 'ja' : 'nein, der Browser darf bei Platzmangel löschen. Eine Sicherung schützt davor.'; })
+    .catch(() => { el.textContent = 'unbekannt'; });
+  return el;
+}
+// Führt eine importierte Datei mit den vorhandenen Daten zusammen, statt sie zu ersetzen.
+// Themen und Tages-Check-Punkte gleichen Namens werden zusammengelegt; doppelte Einträge (gleiche ID) entstehen nicht.
+function zusammenfuehren(ziel, quelle) {
+  const gleicherName = (a, b) => String(a.name || '').trim().toLowerCase() === String(b.name || '').trim().toLowerCase();
+  const abbilden = (liste, neu) => {
+    const karte = {};
+    neu.forEach(x => {
+      const da = liste.find(y => y.id === x.id || gleicherName(y, x));
+      if (da) karte[x.id] = da.id; else { liste.push(x); karte[x.id] = x.id; }
+    });
+    return id => karte[id] || id;
+  };
+  const themaId = abbilden(ziel.themen, quelle.themen);
+  const punktId = abbilden(ziel.einstellungen.checkliste, quelle.einstellungen.checkliste);
+  quelle.eintraege.forEach(e => { e.themen = [...new Set(e.themen.map(themaId))]; });
+  quelle.strategien.forEach(s => { s.themen = [...new Set(s.themen.map(themaId))]; });
+  quelle.tage.forEach(t => { t.haken = [...new Set(t.haken.map(punktId))]; });
+  const neuer = (a, b) => String(b.geaendert || b.erstellt || '') > String(a.geaendert || a.erstellt || '');
+  LISTEN_MIT_ID.forEach(k => quelle[k].forEach(x => {
+    const i = ziel[k].findIndex(y => y.id === x.id || (k === 'strategien' && gleicherName(y, x)));
+    if (i < 0) { ziel[k].push(x); return; }
+    if (k === 'strategien') {
+      const s = ziel[k][i], schon = new Set(s.anwendungen.map(a => JSON.stringify(a)));
+      x.anwendungen.forEach(a => { if (!schon.has(JSON.stringify(a))) s.anwendungen.push(a); });
+      s.themen = [...new Set([...s.themen, ...x.themen])];
+    } else if (neuer(ziel[k][i], x)) ziel[k][i] = x;
+  }));
+  quelle.tage.forEach(t => {
+    const z = ziel.tage.find(y => y.datum === t.datum);
+    if (!z) { ziel.tage.push(t); return; }
+    z.haken = [...new Set([...z.haken, ...t.haken])];
+    if (!leer(t.satz) && !String(z.satz || '').includes(t.satz)) z.satz = leer(z.satz) ? t.satz : z.satz + ' / ' + t.satz;
+  });
+  const E = ziel.einstellungen, Q = quelle.einstellungen;
+  Q.koerperwoerter.forEach(w => { if (!E.koerperwoerter.some(x => x.toLowerCase() === w.toLowerCase())) E.koerperwoerter.push(w); });
+  if (Q.letzteStunde && (!E.letzteStunde || Q.letzteStunde > E.letzteStunde)) E.letzteStunde = Q.letzteStunde;
+  return ziel;
+}
 async function importieren(datei) {
   let o;
   try {
@@ -569,18 +646,18 @@ async function importieren(datei) {
     pruefen(o);
     if (o.version > VERSION) throw new Error('Die Datei stammt aus einer neueren Version der App.');
   } catch (e) { toast('Import nicht möglich: ' + e.message, true); return; }
-  const w = await waehle('Daten importieren', (o.eintraege || []).length + ' Einträge in der Datei. Sie ersetzen alles, was jetzt in diesem Browser liegt.',
-    ['Erst sichern, dann importieren', 'Ohne Sicherung importieren', 'Abbrechen']);
+  const w = await waehle('Daten importieren', (o.eintraege || []).length + ' Einträge in der Datei. '
+    + 'Zusammenführen behält alles, was hier schon liegt. Vorher wird eine Sicherung der jetzigen Daten heruntergeladen.',
+    ['Zusammenführen', 'Alles ersetzen', 'Abbrechen']);
   if (w < 0 || w === 2) return;
-  if (w === 0) {
-    if (KAPUTT && KAPUTT.raw) download('therapiebox-rohdaten-' + heute() + '.txt', KAPUTT.raw, 'text/plain');
-    else if (MIGRATION) download('therapiebox-vor-umstellung-' + heute() + '.json', MIGRATION);
-    else if (!KAPUTT) exportieren();
-  }
   try { migrieren(o); } catch (e) { toast('Import nicht möglich: ' + e.message, true); return; }
-  D = vervollstaendigen(o);
+  if (KAPUTT && KAPUTT.raw) download('therapiebox-rohdaten-' + heute() + '.txt', KAPUTT.raw, 'text/plain');
+  else if (MIGRATION) download('therapiebox-vor-umstellung-' + heute() + '.json', MIGRATION);
+  else if (!KAPUTT && hatDaten()) exportieren();
+  const neu = vervollstaendigen(o);
+  D = w === 0 && !KAPUTT && !MIGRATION ? zusammenfuehren(D, neu) : neu;
   KAPUTT = null; MIGRATION = null;
-  if (speichern()) toast('Importiert');
+  if (speichern()) toast(w === 0 ? 'Zusammengeführt' : 'Importiert');
   render();
 }
 async function umstellungAnbieten() {
@@ -1025,8 +1102,13 @@ function vEinstellungen() {
       h('input', { type: 'date', class: 'datum-chip', value: E.letzteStunde || '', 'aria-label': 'Letzte Therapiestunde',
         onchange: e => { E.letzteStunde = e.target.value || null; S.druckVon = null; speichern(); } })),
     h('section', { class: 'karte' }, h('h2', null, 'Daten'),
-      h('p', { class: 'muted klein', style: { 'margin-top': 0 } }, 'Liegen nur in diesem Browser. Export = Sicherung und Weg aufs andere Gerät. '
-        + D.eintraege.length + ' Einträge, ' + D.strategien.length + ' Strategien, ' + D.tage.length + ' Tage.'),
+      h('p', { style: { 'margin-top': 0 } }, h('b', null, 'Hier gespeichert: '), speicherort()),
+      h('p', { class: 'klein' }, h('b', null, 'Vor automatischem Löschen geschützt: '), schutzAnzeige()),
+      h('p', { class: 'klein' }, h('b', null, 'Letzte Sicherung: '), E.letzteSicherung ? fmt(E.letzteSicherung) : 'noch keine'),
+      h('p', { class: 'muted klein' }, D.eintraege.length + ' Einträge · ' + D.schritte.length + ' Schritte · ' + D.koerper.length + ' Körper-Checks · '
+        + D.briefe.length + ' Briefe · ' + D.todos.length + ' Todos · ' + D.tage.length + ' Tage'),
+      h('p', { class: 'muted klein' }, 'Jeder Browser und jedes App-Fenster hat einen eigenen Speicher. '
+        + 'Zum Übertragen: dort exportieren, hier importieren und „Zusammenführen“ wählen.'),
       h('div', { class: 'reihe' },
         h('button', { class: 'primaer-knopf', onclick: exportieren }, icon('export', 18), 'Exportieren'),
         h('label', { class: 'pille', style: { cursor: 'pointer' } }, icon('import', 18), 'Importieren',
@@ -1214,24 +1296,26 @@ function koerperCheck() {
             [['vorne', 'vorne'], ['hinten', 'hinten']].map(([s, l]) => h('button', { class: 'pille' + (k.seite === s ? ' an' : ''),
               onclick: () => { k.seite = s; re(); } }, l))),
           svg),
-        h('div', null, gewaehlt ? markerFeld(gewaehlt, k, re) : h('p', { class: 'muted' }, 'Antippen, wo du etwas spürst.'))),
-      h('div', { class: 'titel-klein' }, 'Verlauf'),
-      h('div', { class: 'reihe' }, stilleMinute(k, re),
-        wahl(k.verlauf, [['staerker', 'stärker'], ['schwaecher', 'schwächer'], ['unveraendert', 'unverändert']], v => { k.verlauf = v; re(); })),
-      h('div', { class: 'titel-klein' }, 'Bewertung'),
-      h('div', { class: 'reihe' },
-        wahl(k.bewertung, [['angenehm', 'eher angenehm'], ['unangenehm', 'eher unangenehm'], ['weissnicht', 'weiss nicht']], v => { k.bewertung = v; re(); })),
-      h('div', { class: 'aktionen', style: { 'margin-top': '20px' } }, h('span', { class: 'flex' }),
-        h('button', { class: 'rund', 'aria-label': 'Verwerfen', onclick: () => { S.kc = neuerCheck(); render(); } }, icon('x')),
-        h('button', { class: 'speichern', 'aria-label': 'Speichern', onclick: () => {
-          if (!k.marker.length && !k.verlauf && !k.bewertung) { toast('Noch nichts eingetragen.', true); return; }
-          D.koerper.push({ id: uid(), datum: heute(), zeit: jetzt(), verlauf: k.verlauf, bewertung: k.bewertung,
-            marker: k.marker.map(({ id, seite, x, y, intensitaet, woerter }) => ({ id, seite, x, y, intensitaet, woerter })) });
-          if (!speichern()) { D.koerper.pop(); return; }
-          toast('Gespeichert');
-          S.kc = neuerCheck();
-          render();
-        } }, icon('check', 30))));
+        // Rechte Spalte: Punkt, Verlauf, Bewertung und Speichern, damit im Querformat alles ohne Scrollen sichtbar ist.
+        h('div', null,
+          gewaehlt ? markerFeld(gewaehlt, k, re) : h('p', { class: 'muted', style: { 'margin-top': 0 } }, 'Antippen, wo du etwas spürst.'),
+          h('div', { class: 'titel-klein' }, 'Verlauf'),
+          h('div', { class: 'reihe' }, stilleMinute(k, re),
+            wahl(k.verlauf, [['staerker', 'stärker'], ['schwaecher', 'schwächer'], ['unveraendert', 'unverändert']], v => { k.verlauf = v; re(); })),
+          h('div', { class: 'titel-klein' }, 'Bewertung'),
+          h('div', { class: 'reihe' },
+            wahl(k.bewertung, [['angenehm', 'eher angenehm'], ['unangenehm', 'eher unangenehm'], ['weissnicht', 'weiss nicht']], v => { k.bewertung = v; re(); })),
+          h('div', { class: 'aktionen', style: { 'margin-top': '20px' } }, h('span', { class: 'flex' }),
+            h('button', { class: 'rund', 'aria-label': 'Verwerfen', onclick: () => { S.kc = neuerCheck(); render(); } }, icon('x')),
+            h('button', { class: 'speichern', 'aria-label': 'Speichern', onclick: () => {
+              if (!k.marker.length && !k.verlauf && !k.bewertung) { toast('Noch nichts eingetragen.', true); return; }
+              D.koerper.push({ id: uid(), datum: heute(), zeit: jetzt(), verlauf: k.verlauf, bewertung: k.bewertung,
+                marker: k.marker.map(({ id, seite, x, y, intensitaet, woerter }) => ({ id, seite, x, y, intensitaet, woerter })) });
+              if (!speichern()) { D.koerper.pop(); return; }
+              toast('Gespeichert');
+              S.kc = neuerCheck();
+              render();
+            } }, icon('check', 30))))));
   });
 }
 function markerFeld(x, k, re) {
@@ -1251,15 +1335,16 @@ function markerFeld(x, k, re) {
   return h('div', null,
     h('div', { class: 'titel-klein', style: { 'margin-top': 0 } }, 'Stärke'),
     h('div', { class: 'reihe' }, [1, 2, 3, 4, 5].map(n => h('button', { class: 'rund klein' + (x.intensitaet === n ? ' an' : ''),
-      'aria-label': 'Stärke ' + n, 'aria-pressed': String(x.intensitaet === n), onclick: () => { x.intensitaet = n; re(); } }, String(n)))),
+      'aria-label': 'Stärke ' + n, 'aria-pressed': String(x.intensitaet === n), onclick: () => { x.intensitaet = n; re(); } }, String(n))),
+      h('span', { class: 'flex' }),
+      h('button', { class: 'rund klein gefahr', title: 'Punkt entfernen', 'aria-label': 'Punkt entfernen', onclick: () => {
+        k.marker = k.marker.filter(y => y !== x); k.auswahl = null; re();
+      } }, icon('muell', 18))),
     h('div', { class: 'titel-klein' }, 'Wie'),
     h('div', { class: 'wortchips' }, L.map(w => h('button', { class: 'pille' + (x.woerter.includes(w) ? ' an' : ''),
       'aria-pressed': String(x.woerter.includes(w)), onclick: () => { umschalten(x.woerter, w); re(); } }, w))),
     h('div', { class: 'neu-zeile', style: { 'margin-top': '10px' } }, eigenes,
-      h('button', { class: 'rund klein', 'aria-label': 'Wort hinzufügen', onclick: dazu }, icon('plus', 18))),
-    h('button', { class: 'pille gefahr', style: { 'margin-top': '14px' }, onclick: () => {
-      k.marker = k.marker.filter(y => y !== x); k.auswahl = null; re();
-    } }, icon('muell', 16), 'Punkt entfernen'));
+      h('button', { class: 'rund klein', 'aria-label': 'Wort hinzufügen', onclick: dazu }, icon('plus', 18))));
 }
 // Stiller Timer: keine Töne, keine Animation, nur die Uhrzeit, bis wann.
 function stilleMinute(k, re) {
