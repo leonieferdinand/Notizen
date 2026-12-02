@@ -1,0 +1,1494 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Der Browser verbietet dieser Seite jede Netzwerkverbindung: Einträge können das Gerät nicht verlassen. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>Therapiebox</title>
+<style>
+:root {
+  --bg: #FAF7F2; --panel: #FFFFFF; --fg: #3A3541; --muted: #9A94A6; --line: #EDE7DE; --soft: #F3EEE7;
+  --ink: #3A3541; --primary: #DCD0F5; --danger: #D9675B; --deu: #FFF4E6; --frage: #EAF4FB; --gold: #D9A92B;
+  --gelb: #FFF3CC; --gelb-rand: #F0D27A; --minze: #E3F4EA; --minze-rand: #A6D8BC; --figur: #ECE6F4; --mark: #E07A5F;
+  --shadow: 0 1px 2px rgba(58, 53, 65, .05), 0 6px 20px rgba(58, 53, 65, .06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1C1B22; --panel: #26242E; --fg: #ECE8F2; --muted: #A49FB0; --line: #38353F; --soft: #2F2C37;
+    --primary: #CFC2EE; --danger: #F08A7E; --deu: #33291F; --frage: #1F2D36; --gold: #F0C75E; --shadow: none;
+    --gelb: #3A321C; --gelb-rand: #7D6A2E; --minze: #1E3328; --minze-rand: #3E7A5A; --figur: #3B3747; --mark: #F0907A;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent; }
+.ic { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+button:disabled { opacity: .35; cursor: default; }
+input, textarea { font: inherit; color: var(--fg); background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 10px 14px; max-width: 100%; }
+textarea { width: 100%; resize: vertical; display: block; line-height: 1.5; }
+input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+#app { display: flex; min-height: 100vh; }
+nav { width: 200px; flex: none; position: sticky; top: 0; height: 100vh; padding: 22px 12px; display: flex; flex-direction: column; gap: 4px; }
+nav .marke { font-weight: 800; font-size: 18px; padding: 0 14px 18px; }
+nav button { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 16px; color: var(--muted); font-weight: 600; text-align: left; }
+nav button:hover { background: var(--soft); color: var(--fg); }
+nav button.an { background: var(--primary); color: var(--ink); }
+nav .kurz { display: none; }
+nav .sep { flex: 1; }
+main { flex: 1; min-width: 0; padding: 30px 34px 100px; max-width: 1080px; }
+.stapel > * + * { margin-top: 26px; }
+.kopf { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+h1 { font-size: 30px; margin: 0; letter-spacing: -.02em; }
+h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 700; }
+.datum, .muted { color: var(--muted); }
+.klein { font-size: 14px; }
+.flex { flex: 1; }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.karte { background: var(--panel); border-radius: 26px; padding: 20px; box-shadow: var(--shadow); }
+.leer { color: var(--muted); text-align: center; padding: 26px 0; }
+/* Blasen, Pillen, runde Knöpfe */
+.blasen, .pillen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.blase { border: 2px solid color-mix(in oklab, var(--c), black 25%); border-radius: 999px; padding: 7px 16px; font-weight: 600;
+  font-size: 15px; transition: background .15s, transform .1s; }
+.blase.an { background: var(--c); border-color: var(--c); color: var(--ink); }
+.blase.mini { padding: 2px 10px; font-size: 13px; border-width: 1.5px; }
+.pille { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 15px;
+  background: var(--soft); }
+.pille.an { background: var(--primary); color: var(--ink); }
+.blase:active, .pille:active, .kachel:active, .rund:active, .speichern:active { transform: scale(.95); }
+.rund { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--soft); color: var(--muted); flex: none; }
+.rund:hover { color: var(--fg); }
+.rund.an, .rund.primaer { background: var(--primary); color: var(--ink); }
+.rund.klein { width: 36px; height: 36px; }
+.gefahr { color: var(--danger) !important; }
+.speichern { width: 60px; height: 60px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary); color: var(--ink); box-shadow: var(--shadow); flex: none; }
+.primaer-knopf { display: inline-flex; align-items: center; gap: 8px; background: var(--primary); color: var(--ink); border-radius: 999px;
+  padding: 11px 20px; font-weight: 700; }
+.punkt { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; }
+@media (prefers-color-scheme: dark) { .blase { border-color: var(--c); } }
+/* Eingabe */
+.eingabe > * + * { margin-top: 14px; }
+.eingabe textarea.gross { font-size: 19px; border: 0; background: transparent; padding: 4px 2px; resize: none; min-height: 96px; }
+.extras:empty { display: none; }
+.extras { display: grid; gap: 8px; }
+.extra { display: flex; gap: 10px; align-items: flex-start; border-radius: 18px; padding: 8px 12px; }
+.extra.deu { background: var(--deu); }
+.extra.frage { background: var(--frage); }
+.extra textarea { border: 0; background: transparent; padding: 2px; }
+.extra .ic { margin-top: 5px; color: var(--muted); }
+.legende { flex-basis: 100%; display: grid; gap: 6px; padding: 12px 14px; background: var(--soft); border-radius: 16px; font-size: 14px; }
+.legende div { display: flex; gap: 8px; align-items: baseline; }
+.aktionen { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.datum-chip { border-radius: 999px; padding: 8px 12px; font-size: 14px; background: var(--soft); border-color: transparent; color: var(--muted); }
+/* Tages-Check */
+.tagnav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 700; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.kachel { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; border-radius: 20px; background: var(--panel);
+  box-shadow: var(--shadow); font-weight: 600; font-size: 14px; color: var(--muted); transition: background .15s; }
+.kachel .emoji { font-size: 28px; line-height: 1.15; filter: grayscale(1); opacity: .5; transition: .15s; }
+.kachel.an { background: var(--primary); color: var(--ink); }
+.kachel.an .emoji { filter: none; opacity: 1; }
+.satz { width: 100%; margin-top: 12px; border-radius: 999px; }
+/* Karten */
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.eintrag { background: color-mix(in srgb, var(--c) 30%, var(--panel)); border-radius: 22px; padding: 14px 16px; cursor: pointer; transition: transform .1s; }
+.eintrag:hover { transform: translateY(-2px); }
+@media (prefers-color-scheme: dark) { .eintrag, .strategie { background: color-mix(in srgb, var(--c) 14%, var(--panel)) !important; } }
+.ekopf { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.punkte { display: inline-flex; gap: 3px; }
+.etext { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.edeu, .efrage { margin: 6px 0 0; color: var(--muted); font-size: 14px; display: flex; gap: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.edeu .ic, .efrage .ic { margin-top: 3px; }
+.stern { color: var(--gold); display: inline-flex; }
+.stern .ic, .pille .stern-ic { fill: currentColor; }
+.mini-tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--c, var(--soft)); color: var(--ink); font-weight: 600; }
+.mini-tag.leise { background: var(--soft); color: var(--muted); }
+/* Sammlung */
+.wolke { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+.kreis { border-radius: 50%; background: var(--c); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px; text-align: center; line-height: 1.15; transition: transform .15s, opacity .15s; }
+.kreis .kname { font-weight: 700; font-size: 13px; }
+.kreis .kzahl { font-size: 20px; font-weight: 800; }
+.kreis.an { box-shadow: 0 0 0 4px var(--panel), 0 0 0 7px color-mix(in oklab, var(--c), black 25%); }
+.kreis.blass { opacity: .35; }
+.filterzeile { margin-top: 16px; }
+.suche { display: inline-flex; align-items: center; gap: 4px; background: var(--soft); border-radius: 999px; padding: 0 4px 0 12px; color: var(--muted); }
+.suche input { border: 0; background: transparent; padding: 8px 6px; width: 130px; }
+svg.zeitleiste { width: 100%; height: auto; display: block; margin-top: 16px; }
+.zeitleiste .ztag { cursor: pointer; }
+.zeitleiste .hinter { fill: var(--soft); }
+.zeitleiste .ztag:hover .hinter, .zeitleiste .hinter.gewaehlt { fill: var(--line); }
+.zeitleiste .seg { stroke: rgba(58, 53, 65, .12); stroke-width: .6; }
+.zeitleiste .achse { font-size: 10px; fill: var(--muted); }
+/* ADHS & Depression */
+svg.venn { width: 100%; max-width: 620px; height: auto; display: block; margin: 0 auto; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.venn .vk { opacity: .8; }
+.venn .vlabel { font-size: 21px; font-weight: 800; fill: var(--fg); text-anchor: middle; }
+.venn .vzahl { font-size: 44px; font-weight: 800; fill: var(--ink); text-anchor: middle; }
+.venn .vzahl.aktiv { text-decoration: underline; text-decoration-thickness: 3px; }
+.venn .vsub { font-size: 14px; fill: var(--ink); text-anchor: middle; opacity: .7; }
+.tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+/* Strategien */
+.strategie { background: color-mix(in srgb, var(--c) 30%, var(--panel)); border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sname { text-align: left; font-weight: 700; font-size: 17px; display: flex; gap: 8px; align-items: center; }
+.szahlen { display: flex; gap: 14px; font-size: 15px; color: var(--muted); }
+.emoji-knopf { font-size: 26px; width: 52px; height: 52px; border-radius: 50%; background: var(--panel); box-shadow: var(--shadow); }
+.ohne { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.verlauf { display: flex; flex-wrap: wrap; gap: 6px; }
+.verlauf .pille { padding: 4px 6px 4px 12px; font-size: 14px; }
+.gross-input { width: 100%; font-size: 19px; font-weight: 600; }
+/* Einstellungen */
+.zeile { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.zeile .name { flex: 1; min-width: 0; }
+.zeile .fach { font-size: 13px; }
+.farbknopf { width: 36px; height: 36px; border-radius: 50%; background: var(--c); flex: none; border: 2px solid color-mix(in oklab, var(--c), black 20%); }
+.zeile .emoji-in { width: 64px; text-align: center; font-size: 20px; padding: 6px; }
+/* Dialog, Hinweise */
+dialog { border: 0; border-radius: 28px; background: var(--panel); color: var(--fg); width: min(760px, 96vw); max-height: 92vh; padding: 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .2); }
+dialog::backdrop { background: rgba(40, 35, 50, .35); }
+dialog h2 { color: var(--fg); font-size: 20px; }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; background: var(--fg); color: var(--bg);
+  padding: 10px 18px; border-radius: 999px; transition: .2s; pointer-events: none; z-index: 50; max-width: 90vw; font-weight: 600; }
+#toast.zeigen { opacity: 1; transform: translate(-50%, 0); }
+#toast.fehler { background: var(--danger); color: #fff; }
+.banner { background: color-mix(in srgb, var(--danger) 14%, var(--panel)); border-radius: 20px; padding: 14px 18px; margin-bottom: 20px; }
+.banner .reihe { margin-top: 10px; }
+/* Ausdruck */
+.papier { --fg: #222; --muted: #6b6b6b; --line: #d8d8d8; --soft: #f2f2f2; --ink: #222; background: #fff; color: #222; border-radius: 20px;
+  padding: 30px 36px; font-size: 13px; box-shadow: var(--shadow); }
+.papier .seite + .seite { border-top: 2px dashed #ccc; margin-top: 26px; padding-top: 20px; }
+.druck h1 { font-size: 19px; margin: 0 0 2px; letter-spacing: 0; }
+.druck h2 { font-size: 13.5px; color: #222; margin: 14px 0 4px; padding: 3px 10px; border-radius: 8px; background: var(--c, #eee); }
+.druck p { margin: 0 0 8px; }
+.dzeile { display: grid; grid-template-columns: 82px 1fr; gap: 8px; padding: 2px 0; break-inside: avoid; }
+.ddeu { font-style: italic; color: #555; }
+.druck ol, .druck ul { padding-left: 20px; margin: 6px 0; }
+.druck li { margin: 0 0 5px; }
+/* Fokus: ein Modul gross, die anderen klein am Rand */
+.fokus { display: grid; grid-template-columns: minmax(0, 1fr) 92px; gap: 20px; align-items: start; }
+.rand { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 24px; }
+.rand button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 4px; border-radius: 20px; background: var(--soft);
+  color: var(--muted); font-size: 12px; font-weight: 600; opacity: .5; text-align: center; }
+.rand button:hover { opacity: .85; }
+.modulkopf { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.modulkopf h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; }
+.unter { display: flex; gap: 6px; flex-wrap: wrap; }
+.titel-klein { font-size: 13px; font-weight: 700; color: var(--muted); margin: 18px 0 8px; display: flex; gap: 6px; align-items: center; }
+.nur-druck { display: none; }
+/* Tagesschritte */
+.neu-zeile { display: flex; gap: 8px; align-items: center; }
+.neu-zeile input { flex: 1; min-width: 0; font-size: 17px; border-radius: 999px; padding: 12px 18px; }
+.schritte, .todos { display: grid; gap: 10px; margin-top: 14px; }
+.schritt { background: var(--panel); border-radius: 20px; padding: 12px 14px 12px 4px; box-shadow: var(--shadow); display: grid;
+  grid-template-columns: 34px minmax(0, 1fr); }
+.schritt.zieht { opacity: .75; box-shadow: 0 10px 30px rgba(0, 0, 0, .15); }
+.griff { cursor: grab; color: var(--muted); touch-action: none; display: flex; justify-content: center; padding-top: 8px; }
+.sinhalt { display: grid; gap: 8px; }
+.stext, .ttext { border: 0 !important; background: transparent !important; font-weight: 600; font-size: 17px; padding: 4px 2px; width: 100%; min-width: 0; }
+.sinhalt textarea { border: 0; background: var(--soft); border-radius: 14px; padding: 8px 12px; font-size: 15px; }
+.dauer { display: flex; gap: 6px; flex-wrap: wrap; }
+.dauer .pille { padding: 5px 11px; font-size: 13.5px; }
+.detail { background: var(--gelb); border-radius: 16px; padding: 10px 12px; box-shadow: inset 0 0 0 2px var(--gelb-rand); }
+.detail .dfrage { font-weight: 700; display: flex; gap: 6px; align-items: center; margin-bottom: 4px; }
+.detail .stern-ic { color: var(--gold); }
+.detail textarea, .anker input { background: transparent !important; border: 0; }
+.liste-text { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.liste-text li { background: var(--panel); border-radius: 18px; padding: 12px 16px; box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; }
+.liste-text .datum { font-size: 13px; display: block; }
+.gross-text { font-size: 26px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 18px; }
+/* Körper-Check */
+.kc { display: grid; grid-template-columns: minmax(180px, 280px) minmax(0, 1fr); gap: 24px; align-items: start; }
+svg.koerper { width: 100%; max-width: 280px; height: auto; display: block; margin: 0 auto; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+svg.koerper.still { cursor: default; }
+.figur > * { fill: var(--figur); }
+.figur .glied { fill: none; stroke: var(--figur); stroke-linecap: round; stroke-linejoin: round; }
+.figur .ruecken { fill: none; stroke: var(--panel); stroke-width: 3; stroke-dasharray: 6 6; stroke-linecap: round; }
+.marker { fill: var(--mark); }
+.marker.gewaehlt { stroke: var(--fg); stroke-width: 3; }
+.wortchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wortchips .pille { padding: 6px 12px; font-size: 14px; }
+.heat { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.heat figure { margin: 0; width: min(240px, 44%); text-align: center; color: var(--muted); font-size: 13px; }
+.woerterliste { list-style: none; padding: 0; margin: 20px auto 0; max-width: 520px; columns: 2; column-gap: 40px; }
+.woerterliste li { padding: 4px 0; display: flex; justify-content: space-between; gap: 12px; break-inside: avoid; }
+/* Brief */
+.brief-text { font-size: 19px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border-radius: 22px;
+  padding: 18px 20px; box-shadow: var(--shadow); margin-top: 12px; }
+.schalter { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.schalter .spur { width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; flex: none; }
+.schalter .spur::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--panel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.schalter.an .spur { background: var(--primary); }
+.schalter.an .spur::after { left: 21px; }
+.briefkarte { text-align: left; background: var(--panel); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); display: grid; gap: 4px; }
+.briefkarte .datum { font-size: 13px; font-weight: 600; }
+/* Todos */
+.todo { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 6px 8px; align-items: center; background: var(--panel);
+  border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); }
+.haken { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--muted); display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.haken.an { background: var(--primary); border-color: var(--primary); }
+.todo.fertig .ttext { text-decoration: line-through; color: var(--muted); }
+.anker { grid-column: 2 / 4; display: flex; gap: 8px; align-items: center; background: var(--minze); border-radius: 14px; padding: 4px 10px;
+  box-shadow: inset 0 0 0 2px var(--minze-rand); }
+.anker input { flex: 1; min-width: 0; padding: 6px 2px; }
+.todo-neu .anker { margin-top: 8px; }
+.erledigt-bereich { margin-top: 18px; }
+.erledigt-bereich summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.saetze { padding-left: 0; margin: 0; list-style: none; display: grid; gap: 14px; }
+.saetze li { font-size: 28px; line-height: 1.35; font-weight: 600; background: var(--panel); border-radius: 22px; padding: 18px 22px;
+  box-shadow: var(--shadow); white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .fokus { grid-template-columns: minmax(0, 1fr); }
+  .rand { flex-direction: row; position: static; order: -1; }
+  .rand button { flex: 1; flex-direction: row; justify-content: center; padding: 8px; }
+  .kc { grid-template-columns: minmax(0, 1fr); }
+  .woerterliste { columns: 1; }
+}
+/* Tablet hochkant: schmale Leiste nur mit Symbolen */
+@media (max-width: 980px) {
+  nav { width: 96px; padding: 18px 8px; }
+  nav .marke, nav .lang { display: none; }
+  nav .kurz { display: inline; }
+  nav button { flex-direction: column; gap: 4px; padding: 10px 4px; font-size: 11.5px; text-align: center; }
+  main { padding: 24px 22px 100px; }
+}
+/* Handy: nur zum Anschauen und für kurze Einträge */
+@media (max-width: 600px) {
+  #app { display: block; }
+  nav { position: fixed; inset: auto 0 0 0; width: auto; height: auto; flex-direction: row; padding: 6px; background: var(--panel);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, .08); z-index: 20; gap: 2px; }
+  nav .sep { display: none; }
+  nav button { flex: 1; min-width: 0; padding: 8px 1px; font-size: 9.5px; }
+  nav .kurz { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  main { padding: 18px 16px 110px; }
+  h1 { font-size: 26px; }
+  .papier { padding: 16px; }
+  #toast { bottom: 96px; }
+}
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  nav, #toast, dialog, .banner, .nicht-drucken { display: none !important; }
+  #app { display: block; }
+  main { padding: 0; max-width: none; }
+  .papier { box-shadow: none; padding: 0; font-size: 10pt; border-radius: 0; }
+  .papier .seite { break-after: page; }
+  .papier .seite:last-child { break-after: auto; }
+  .papier .seite + .seite { border: 0; margin: 0; padding: 0; }
+  .druck h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fokus { display: block; }
+  .nur-druck { display: block; color: #555; }
+  .saetze li { box-shadow: none; border: 1px solid #ccc; font-size: 20pt; break-inside: avoid; background: #fff; color: #111; }
+}
+</style>
+</head>
+<body>
+<div id="app"><nav></nav><main></main></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* Therapiebox – lokale Web-App. Eine Datei, keine externen Abhängigkeiten, keine Cloud.
+   Alle Daten liegen als ein JSON-Objekt unter dem Schlüssel "therapiebox" in localStorage. Format 3:
+     eintraege:  {id, datum, beobachtung, deutung, offeneFrage, themen[], haeufigkeit (null | einmalig | mehrfach | muster),
+                  diagnosen[], inTherapieBesprochen, erstellt, geaendert}
+     themen:     {id, name, farbe, fachwort, kurz}
+     diagnosen:  {id, name, farbe}            – ADHS und Depression
+     strategien: {id, name, themen[], beschreibung, anwendungen[{datum, half: true | false | null}]}
+     tage:       {datum, haken[], satz}       – Tages-Check
+     schritte:   {id, datum, text, dauer (null | "10" | "30" | "60" | "120"), angenehm, detail, frage, pos}
+     koerper:    {id, datum, zeit, marker[{id, seite, x, y, intensitaet, woerter[]}], verlauf, bewertung}
+     briefe:     {id, datum, situation, text, notiz}
+     todos:      {id, liste ("psycho" | "ergo"), typ ("hausaufgabe" | "satz"), text, anker, erledigt}
+     einstellungen: {letzteStunde, checkliste[{id, icon, name}], fokus, koerperwoerter[]}
+   Neues Format: VERSION erhöhen und in MIGRATIONEN eine Funktion für die bisherige Version eintragen.
+   Vor jeder Umstellung bietet die App eine Sicherung als Download an. */
+
+const VERSION = 3, KEY = 'therapiebox', ENTWURF_KEY = 'therapiebox.entwurf', BRIEF_KEY = 'therapiebox.brief';
+const PASTELL = ['#C7DDF5', '#DCD0F5', '#C8EBD5', '#FFD8BE', '#F5CDE3', '#F6E8AE', '#F9C6C6', '#BFE6E9', '#E3E8C4', '#E8DCCB'];
+const THEMEN0 = [
+  ['Wie im Film', '#C7DDF5', 'Depersonalisation', 'Sich selbst wie von aussen erleben, wie in einer Rolle.'],
+  ['Was fühl ich?', '#DCD0F5', 'Alexithymie', 'Gefühle schwer wahrnehmen und benennen.'],
+  ['Nicht anfangen', '#C8EBD5', 'Anhedonie beim Wollen', 'Wissen, dass etwas guttäte, und trotzdem nicht anfangen.'],
+  ['Wert = Leistung', '#FFD8BE', 'Leistungsgebundener Selbstwert', 'Der Selbstwert hängt am Leisten, Erfolge halten nur kurz.'],
+  ['Maske', '#F5CDE3', 'Maskieren', 'Sich anpassen und Eigenes verbergen, oft erschöpfend.'],
+  ['Schon immer', '#F6E8AE', 'Chronizität', 'Dauerhaft da, nicht erst seit einer Phase.'],
+];
+const ALTE_THEMEN = [/depersonali/i, /alexithym/i, /anhedon/i, /selbstwert/i, /maskier/i, /chroni/i];
+const DIAG0 = [['adhs', 'ADHS', '#F9C6C6'], ['depression', 'Depression', '#BFE6E9']];
+const CHECK0 = [['😴', 'Schlaf'], ['🍽️', 'Essen'], ['🚶', 'Bewegung'], ['💬', 'Kontakt'], ['☕', 'Pause'], ['✅', 'Geschafft']];
+const HAEUF = [['einmalig', '1×'], ['mehrfach', 'öfter'], ['muster', 'Muster']];
+const HGEWICHT = { einmalig: 1, mehrfach: 2, muster: 3 };
+const HRANG = { muster: 0, mehrfach: 1, einmalig: 2 };
+const EMO = v => v === true ? '👍' : v === false ? '👎' : '🤷';
+const MODULE = [['schritte', 'Tagesschritte', 'Schritte', 'sonne'], ['koerper', 'Körper-Check', 'Körper', 'person'],
+  ['brief', 'Brief an eine Freundin', 'Brief', 'brief'], ['todos', 'Todos', 'Todos', 'liste']];
+const DAUER = [['10', '10 min'], ['30', '30 min'], ['60', '1 h'], ['120', '2 h']];
+const FRAGEN = ['Was genau daran?', 'Was hast du dabei gesehen, gehört oder gerochen?', 'Welcher Moment davon war der beste?',
+  'Wie lange hat das angehalten?', 'Was war anders als sonst?'];
+const WOERTER0 = ['eng', 'weit', 'schwer', 'leicht', 'heiss', 'kalt', 'flatterig', 'taub', 'zusammengezogen', 'drückend', 'ziehend',
+  'kribbelig', 'hohl', 'zittrig', 'pochend', 'fest', 'weich'];
+const LISTEN = [['psycho', 'Psychotherapie'], ['ergo', 'Ergotherapie']];
+const WARTETAGE = 3; // so viele Tage nach dem Schreiben erscheint ein Brief unter "Bereit zum Lesen"
+
+const MIGRATIONEN = {
+  // Format 1 -> 2: Alltagsnamen und Pastell, nur noch ADHS und Depression, Tages-Check statt Journal, keine Zeichnungen.
+  1: d => {
+    (d.themen || []).forEach(t => {
+      const i = ALTE_THEMEN.findIndex(r => r.test(t.name || ''));
+      if (i >= 0) { const [name, farbe, fachwort, kurz] = THEMEN0[i]; Object.assign(t, { name, farbe, fachwort, kurz }); }
+    });
+    const hyps = d.hypothesen || [];
+    const diagVon = id => {
+      const x = hyps.find(y => y.id === id);
+      return !x ? null : /\badh?s\b|adhd/i.test(x.name) ? 'adhs' : /depress/i.test(x.name) ? 'depression' : null;
+    };
+    (d.eintraege || []).forEach(e => {
+      e.diagnosen = [...new Set((e.belegFuer || []).filter(b => b.richtung === 'dafuer').map(b => diagVon(b.hypotheseId)).filter(Boolean))];
+      delete e.belegFuer; delete e.zeichnung; delete e.strategieVorhanden;
+    });
+    delete d.hypothesen;
+    d.diagnosen = DIAG0.map(([id, name, farbe]) => ({ id, name, farbe }));
+    d.tage = (d.journal || []).filter(j => !leer(j.text)).map(j => ({ datum: j.datum, haken: [], satz: j.text }));
+    delete d.journal;
+    d.einstellungen = { letzteStunde: (d.einstellungen || {}).letzteStunde || null };
+    d.version = 2;
+  },
+  // Format 2 -> 3: vier neue Module; bestehende Daten bleiben unverändert, die neuen Listen ergänzt vervollstaendigen().
+  2: d => { d.version = 3; },
+};
+
+/* ---------- Hilfsfunktionen ---------- */
+const $ = s => document.querySelector(s);
+const SVGNS = 'http://www.w3.org/2000/svg';
+function mk(ns, tag, attrs, kids) {
+  const el = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false && c !== '') el.append(c instanceof Node ? c : String(c));
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') for (const [p, w] of Object.entries(v)) el.style.setProperty(p, w);
+    else if (k === 'value' || k === 'checked') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  return el;
+}
+const h = (t, a, ...k) => mk(null, t, a, k);
+const sv = (t, a, ...k) => mk(SVGNS, t, a, k);
+// Ein Block, der sich über re() selbst neu zeichnet, ohne die ganze Ansicht anzufassen.
+function live(build) {
+  let el;
+  const re = () => { const n = build(re); if (el) el.replaceWith(n); el = n; };
+  re();
+  return el;
+}
+const ICONS = {
+  heute: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  sammlung: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  venn: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+  strategien: '<rect x="3" y="3" width="18" height="18" rx="5"/><path d="m8 12 3 3 5-6"/>',
+  termin: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  einstellungen: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  deutung: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  frage: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  stern: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>',
+  links: '<path d="m15 18-6-6 6-6"/>',
+  rechts: '<path d="m9 18 6-6-6-6"/>',
+  drucken: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  muell: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  suche: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  export: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  import: '<path d="M12 15V3M7 8l5-5 5 5M5 21h14"/>',
+  fokus: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  person: '<circle cx="12" cy="5" r="3"/><path d="M12 8v7M6 11l6-2 6 2M8.5 22 12 15l3.5 7"/>',
+  brief: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>',
+  liste: '<path d="M10 6h11M10 12h11M10 18h11"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>',
+  anker: '<path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><circle cx="12" cy="5" r="3"/>',
+  griff: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+  zufall: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+};
+function icon(name, groesse = 22, extra = '') {
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('width', groesse);
+  s.setAttribute('height', groesse);
+  s.setAttribute('class', 'ic ' + extra);
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name]; // nur feste Zeichenketten aus ICONS, nie Eingaben
+  return s;
+}
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const pad = n => String(n).padStart(2, '0');
+const isoTag = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const heute = () => isoTag(new Date());
+const plusTage = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return isoTag(d); };
+const fmt = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : '';
+const WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const fmtKurz = s => WT[new Date(s + 'T12:00:00').getDay()] + ' ' + s.slice(8, 10) + '.' + s.slice(5, 7) + '.';
+const fmtLang = s => new Date(s + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+const jetzt = () => new Date().toISOString();
+const leer = s => !s || !String(s).trim();
+const kurz = (s, n) => { s = String(s || '').trim().replace(/\s+/g, ' '); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const umschalten = (liste, x) => { const i = liste.indexOf(x); if (i < 0) liste.push(x); else liste.splice(i, 1); };
+const nachDatum = (a, b) => b.datum.localeCompare(a.datum) || String(b.erstellt).localeCompare(String(a.erstellt));
+const thema = id => D.themen.find(t => t.id === id);
+const diag = id => D.diagnosen.find(x => x.id === id);
+const blase = (o, an, onclick, mini) => h('button', { type: 'button', class: 'blase' + (an ? ' an' : '') + (mini ? ' mini' : ''),
+  style: { '--c': o.farbe }, title: o.fachwort ? o.fachwort + ': ' + o.kurz : null, 'aria-pressed': an ? 'true' : 'false', onclick }, o.name);
+
+function toast(text, fehler) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.className = 'zeigen' + (fehler ? ' fehler' : '');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { el.className = ''; }, fehler ? 5000 : 1800);
+}
+function download(name, text, typ = 'application/json') {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: typ })), download: name });
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function waehle(titel, text, optionen, zwingend) {
+  return new Promise(res => {
+    const dl = $('#dlg');
+    dl.oncancel = e => { if (zwingend) e.preventDefault(); };
+    dl.onclose = () => res(-1);
+    dl.replaceChildren(h('h2', null, titel), h('p', null, text), h('div', { class: 'reihe' },
+      optionen.map((o, i) => h('button', { class: i === 0 ? 'primaer-knopf' : 'pille', onclick: () => { res(i); dl.close(); } }, o))));
+    dl.showModal();
+  });
+}
+
+/* ---------- Daten ---------- */
+let D, KAPUTT = null, MIGRATION = null, ENTWURF = null;
+
+function einstellungen(e) {
+  e = e || {};
+  return Object.assign({}, e, {
+    letzteStunde: e.letzteStunde || null,
+    checkliste: Array.isArray(e.checkliste) ? e.checkliste : CHECK0.map(([icon, name]) => ({ id: uid(), icon, name })),
+    fokus: MODULE.some(m => m[0] === e.fokus) ? e.fokus : 'schritte',
+    koerperwoerter: Array.isArray(e.koerperwoerter) ? e.koerperwoerter : [...WOERTER0],
+  });
+}
+// Ergänzt fehlende Listen und Felder; unbekannte Felder bleiben erhalten.
+function vervollstaendigen(o) {
+  const d = Object.assign({}, o, {
+    eintraege: o.eintraege || [], themen: o.themen || [],
+    diagnosen: o.diagnosen || DIAG0.map(([id, name, farbe]) => ({ id, name, farbe })),
+    strategien: o.strategien || [], tage: o.tage || [], schritte: o.schritte || [], koerper: o.koerper || [],
+    briefe: o.briefe || [], todos: o.todos || [], einstellungen: einstellungen(o.einstellungen),
+  });
+  d.eintraege.forEach(e => { e.themen = e.themen || []; e.diagnosen = e.diagnosen || []; });
+  d.strategien.forEach(s => { s.themen = s.themen || []; s.anwendungen = s.anwendungen || []; });
+  d.tage.forEach(t => { t.haken = t.haken || []; });
+  d.themen.forEach(t => { t.farbe = t.farbe || PASTELL[0]; });
+  d.schritte.forEach((s, i) => { if (typeof s.pos !== 'number') s.pos = i; });
+  d.koerper.forEach(c => { c.marker = c.marker || []; c.marker.forEach(x => { x.woerter = x.woerter || []; }); });
+  return d;
+}
+const neueDaten = () => vervollstaendigen({
+  version: VERSION, themen: THEMEN0.map(([name, farbe, fachwort, kurz]) => ({ id: uid(), name, farbe, fachwort, kurz })),
+});
+function pruefen(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('Kein gültiges Datenobjekt.');
+  if (typeof o.version !== 'number') throw new Error('Die Versionsangabe fehlt.');
+  for (const k of ['eintraege', 'strategien', 'themen', 'diagnosen', 'tage', 'journal', 'hypothesen', 'schritte', 'koerper', 'briefe', 'todos'])
+    if (o[k] != null && !Array.isArray(o[k])) throw new Error('Das Feld "' + k + '" ist keine Liste.');
+}
+function migrieren(o) {
+  while (o.version < VERSION) {
+    const f = MIGRATIONEN[o.version];
+    if (!f) throw new Error('Keine Umstellung von Format ' + o.version + ' vorhanden.');
+    f(o);
+  }
+  return o;
+}
+function laden() {
+  KAPUTT = null; MIGRATION = null;
+  let raw;
+  try { raw = localStorage.getItem(KEY); } catch (e) {
+    KAPUTT = { grund: 'Der Browser-Speicher ist nicht zugänglich (' + e.message + ').', raw: null };
+    D = neueDaten();
+    return;
+  }
+  if (raw == null) { D = neueDaten(); speichern(); return; }
+  try {
+    const o = JSON.parse(raw);
+    pruefen(o);
+    if (o.version > VERSION) throw new Error('Die Daten stammen aus einer neueren Version der App (Format ' + o.version + ').');
+    if (o.version < VERSION) { MIGRATION = raw; D = neueDaten(); return; }
+    D = vervollstaendigen(o);
+  } catch (e) {
+    KAPUTT = { grund: e.message, raw };
+    D = neueDaten();
+  }
+}
+function speichern() {
+  if (KAPUTT || MIGRATION) { toast('Nicht gespeichert: Erst die vorhandenen Daten sichern (Hinweis oben).', true); return false; }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(D));
+    return true;
+  } catch (e) {
+    toast('Speichern fehlgeschlagen: ' + (e.name === 'QuotaExceededError' ? 'Der Browser-Speicher ist voll.' : e.message), true);
+    return false;
+  }
+}
+let spaetT = null;
+function spaeter() { clearTimeout(spaetT); spaetT = setTimeout(() => { spaetT = null; speichern(); }, 500); }
+function sofort() { if (spaetT) { clearTimeout(spaetT); spaetT = null; speichern(); } }
+addEventListener('pagehide', sofort);
+document.addEventListener('visibilitychange', () => { if (document.hidden) sofort(); });
+addEventListener('storage', e => {
+  if (e.key !== KEY || KAPUTT || MIGRATION) return;
+  laden(); render();
+  toast('In einem anderen Fenster geändert, neu geladen.');
+});
+const exportieren = () => download('therapiebox-' + heute() + '.json', JSON.stringify(D, null, 1));
+async function importieren(datei) {
+  let o;
+  try {
+    o = JSON.parse(await datei.text());
+    pruefen(o);
+    if (o.version > VERSION) throw new Error('Die Datei stammt aus einer neueren Version der App.');
+  } catch (e) { toast('Import nicht möglich: ' + e.message, true); return; }
+  const w = await waehle('Daten importieren', (o.eintraege || []).length + ' Einträge in der Datei. Sie ersetzen alles, was jetzt in diesem Browser liegt.',
+    ['Erst sichern, dann importieren', 'Ohne Sicherung importieren', 'Abbrechen']);
+  if (w < 0 || w === 2) return;
+  if (w === 0) {
+    if (KAPUTT && KAPUTT.raw) download('therapiebox-rohdaten-' + heute() + '.txt', KAPUTT.raw, 'text/plain');
+    else if (MIGRATION) download('therapiebox-vor-umstellung-' + heute() + '.json', MIGRATION);
+    else if (!KAPUTT) exportieren();
+  }
+  try { migrieren(o); } catch (e) { toast('Import nicht möglich: ' + e.message, true); return; }
+  D = vervollstaendigen(o);
+  KAPUTT = null; MIGRATION = null;
+  if (speichern()) toast('Importiert');
+  render();
+}
+async function umstellungAnbieten() {
+  const o = JSON.parse(MIGRATION);
+  const w = await waehle('Neue Version', o.version < 2
+    ? 'Die App ist neu aufgebaut, deine Daten werden dafür umgestellt (Format ' + o.version + ' → ' + VERSION
+      + '). Zeichnungen und Hypothesen ausser ADHS und Depression fallen dabei weg. Vorher eine Sicherung laden?'
+    : 'Neue Module sind dazugekommen (Format ' + o.version + ' → ' + VERSION + '). Deine Daten bleiben, wie sie sind. Vorher eine Sicherung laden?',
+    ['Sicherung laden und umstellen', 'Ohne Sicherung umstellen'], true);
+  if (w < 0) return umstellungAnbieten();
+  if (w === 0) download('therapiebox-vor-umstellung-' + heute() + '.json', MIGRATION);
+  try {
+    D = vervollstaendigen(migrieren(o));
+    MIGRATION = null;
+    speichern();
+    toast('Umgestellt');
+  } catch (e) {
+    KAPUTT = { grund: 'Umstellung fehlgeschlagen: ' + e.message, raw: MIGRATION };
+    MIGRATION = null;
+  }
+  render();
+}
+
+/* ---------- Eintrag ---------- */
+const FELDER = ['datum', 'beobachtung', 'deutung', 'offeneFrage', 'themen', 'haeufigkeit', 'diagnosen', 'inTherapieBesprochen'];
+const leererEintrag = () => ({ id: null, datum: heute(), beobachtung: '', deutung: '', offeneFrage: '', themen: [], haeufigkeit: null,
+  diagnosen: [], inTherapieBesprochen: false });
+const istLeer = m => leer(m.beobachtung) && leer(m.deutung) && leer(m.offeneFrage);
+function entwurf() {
+  if (!ENTWURF) {
+    let alt = null;
+    try { alt = JSON.parse(localStorage.getItem(ENTWURF_KEY)); } catch (e) { alt = null; }
+    ENTWURF = leererEintrag();
+    if (alt && typeof alt === 'object') FELDER.forEach(k => { if (alt[k] != null) ENTWURF[k] = alt[k]; });
+    if (!Array.isArray(ENTWURF.themen)) ENTWURF.themen = [];
+    if (!Array.isArray(ENTWURF.diagnosen)) ENTWURF.diagnosen = [];
+  }
+  if (istLeer(ENTWURF) && !ENTWURF.themen.length) ENTWURF.datum = heute();
+  return ENTWURF;
+}
+function entwurfMerken() { try { localStorage.setItem(ENTWURF_KEY, JSON.stringify(ENTWURF)); } catch (e) { /* nur Komfort */ } }
+const begriffsLegende = () => h('div', { class: 'legende' }, D.themen.filter(t => t.fachwort).map(t => h('div', null,
+  h('i', { class: 'punkt', style: { '--c': t.farbe } }),
+  h('span', null, h('b', null, t.name), ' · ', t.fachwort, h('span', { class: 'muted' }, ' – ' + t.kurz)))));
+
+function eintragFormular(m, neu, fertig) {
+  const geaendert = () => { if (neu) entwurfMerken(); };
+  const offen = { deutung: !leer(m.deutung), offeneFrage: !leer(m.offeneFrage), legende: false };
+  let root, reExtras, reAktionen;
+  const textfeld = (k, cls, platzhalter, zeilen) => h('textarea', { class: cls, rows: zeilen, placeholder: platzhalter, value: m[k] || '',
+    autocomplete: 'off', 'aria-label': platzhalter, oninput: e => { m[k] = e.target.value; geaendert(); } });
+  const sichern = () => {
+    if (istLeer(m)) { toast('Erst kurz aufschreiben, was war.', true); root.querySelector('textarea').focus(); return; }
+    const t = jetzt();
+    if (neu) {
+      D.eintraege.push(Object.assign(leererEintrag(), m, { id: uid(), erstellt: t, geaendert: t }));
+      if (!speichern()) { D.eintraege.pop(); return; }
+      ENTWURF = leererEintrag();
+      entwurfMerken();
+      toast('Gespeichert');
+    } else {
+      const i = D.eintraege.findIndex(x => x.id === m.id), alt = D.eintraege[i];
+      D.eintraege[i] = Object.assign({}, alt, m, { geaendert: t });
+      if (!speichern()) { D.eintraege[i] = alt; return; }
+    }
+    if (fertig) fertig(); else render();
+  };
+  const verwerfen = () => {
+    if (!istLeer(m) && !confirm('Den angefangenen Eintrag verwerfen?')) return;
+    ENTWURF = leererEintrag(); entwurfMerken(); render();
+  };
+  const loeschen = () => {
+    if (!confirm('Diesen Eintrag löschen?')) return;
+    D.eintraege = D.eintraege.filter(x => x.id !== m.id);
+    speichern(); fertig();
+  };
+  const feldUmschalten = k => {
+    offen[k] = !offen[k];
+    reExtras(); reAktionen();
+    if (offen[k]) { const t = root.querySelector(`[data-feld="${k}"] textarea`); if (t) t.focus(); }
+  };
+  const extras = live(re => {
+    reExtras = re;
+    return h('div', { class: 'extras' },
+      offen.deutung ? h('div', { class: 'extra deu', 'data-feld': 'deutung' }, icon('deutung', 18), textfeld('deutung', '', 'Was vermute ich dahinter?', 2)) : null,
+      offen.offeneFrage ? h('div', { class: 'extra frage', 'data-feld': 'offeneFrage' }, icon('frage', 18), textfeld('offeneFrage', '', 'Woran komme ich nicht weiter?', 2)) : null);
+  });
+  const blasen = live(re => h('div', { class: 'blasen' },
+    D.themen.map(t => blase(t, m.themen.includes(t.id), () => { umschalten(m.themen, t.id); geaendert(); re(); })),
+    D.themen.some(t => t.fachwort) ? h('button', { type: 'button', class: 'rund klein' + (offen.legende ? ' an' : ''), title: 'Was heisst das?',
+      'aria-label': 'Begriffe erklären', onclick: () => { offen.legende = !offen.legende; re(); } }, icon('info', 18)) : null,
+    offen.legende ? begriffsLegende() : null));
+  const merkmale = live(re => h('div', { class: 'reihe' },
+    h('div', { class: 'pillen' }, HAEUF.map(([v, l]) => h('button', { type: 'button', class: 'pille' + (m.haeufigkeit === v ? ' an' : ''),
+      'aria-pressed': String(m.haeufigkeit === v), onclick: () => { m.haeufigkeit = m.haeufigkeit === v ? null : v; geaendert(); re(); } },
+      v === 'muster' ? icon('stern', 16, 'stern-ic') : null, l))),
+    h('span', { class: 'flex' }),
+    h('div', { class: 'pillen' }, D.diagnosen.map(x => blase(x, m.diagnosen.includes(x.id), () => { umschalten(m.diagnosen, x.id); geaendert(); re(); })))));
+  const aktionen = live(re => {
+    reAktionen = re;
+    return h('div', { class: 'aktionen' },
+      h('button', { type: 'button', class: 'rund' + (offen.deutung ? ' an' : ''), title: 'Vermutung', 'aria-label': 'Vermutung',
+        onclick: () => feldUmschalten('deutung') }, icon('deutung')),
+      h('button', { type: 'button', class: 'rund' + (offen.offeneFrage ? ' an' : ''), title: 'Offene Frage', 'aria-label': 'Offene Frage',
+        onclick: () => feldUmschalten('offeneFrage') }, icon('frage')),
+      h('input', { type: 'date', class: 'datum-chip', value: m.datum, 'aria-label': 'Datum',
+        onchange: e => { m.datum = e.target.value || heute(); geaendert(); } }),
+      neu ? null : h('button', { type: 'button', class: 'pille' + (m.inTherapieBesprochen ? ' an' : ''),
+        onclick: () => { m.inTherapieBesprochen = !m.inTherapieBesprochen; re(); } }, icon('check', 16), 'besprochen'),
+      h('span', { class: 'flex' }),
+      neu ? null : h('button', { type: 'button', class: 'rund gefahr', title: 'Löschen', 'aria-label': 'Löschen', onclick: loeschen }, icon('muell')),
+      h('button', { type: 'button', class: 'rund', title: neu ? 'Verwerfen' : 'Abbrechen', 'aria-label': neu ? 'Verwerfen' : 'Abbrechen',
+        onclick: neu ? verwerfen : () => fertig() }, icon('x')),
+      h('button', { type: 'button', class: 'speichern', title: 'Speichern (Strg+Enter)', 'aria-label': 'Speichern', onclick: sichern }, icon('check', 30)));
+  });
+  root = h('div', { class: 'eingabe', onkeydown: e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sichern(); } },
+    textfeld('beobachtung', 'gross', 'Was war?', 3), extras, blasen, merkmale, aktionen);
+  return root;
+}
+function bearbeiten(id) {
+  const e = D.eintraege.find(x => x.id === id);
+  if (!e) return;
+  const dl = $('#dlg');
+  dl.oncancel = null; dl.onclose = null;
+  dl.replaceChildren(eintragFormular(JSON.parse(JSON.stringify(e)), false, () => { dl.close(); render(); }));
+  dl.showModal();
+}
+function karte(e) {
+  const ts = e.themen.map(thema).filter(Boolean), ds = e.diagnosen.map(diag).filter(Boolean);
+  return h('article', { class: 'eintrag', tabindex: 0, role: 'button', style: { '--c': ts[0] ? ts[0].farbe : 'var(--line)' },
+    onclick: () => bearbeiten(e.id), onkeydown: ev => { if (ev.key === 'Enter') bearbeiten(e.id); } },
+    h('div', { class: 'ekopf' },
+      h('span', { class: 'punkte' }, ts.map(t => h('i', { class: 'punkt', style: { '--c': t.farbe }, title: t.name }))),
+      h('span', null, fmtKurz(e.datum)),
+      e.haeufigkeit === 'muster' ? h('span', { class: 'stern', title: 'Muster' }, icon('stern', 17)) : null,
+      e.haeufigkeit === 'mehrfach' ? h('span', { class: 'mini-tag leise' }, 'öfter') : null,
+      e.haeufigkeit === 'einmalig' ? h('span', { class: 'mini-tag leise' }, '1×') : null,
+      h('span', { class: 'flex' }),
+      ds.map(x => h('span', { class: 'mini-tag', style: { '--c': x.farbe } }, x.name)),
+      e.inTherapieBesprochen ? h('span', { title: 'In Therapie besprochen' }, icon('check', 16)) : null),
+    leer(e.beobachtung) ? null : h('p', { class: 'etext' }, e.beobachtung),
+    leer(e.deutung) ? null : h('p', { class: 'edeu' }, icon('deutung', 15), e.deutung),
+    leer(e.offeneFrage) ? null : h('p', { class: 'efrage' }, icon('frage', 15), e.offeneFrage));
+}
+
+/* ---------- Ansicht: Heute ---------- */
+const leererFilter = () => ({ thema: '', diag: '', muster: false, offen: false, tag: '', text: '' });
+const S = { ansicht: 'fokus', filter: leererFilter(), tag: heute(), venn: null, druckVon: null, druckBis: null,
+  unter: { schritte: 'heute', koerper: 'check', brief: 'schreiben', todos: 'psycho' }, schritteTag: heute(), kc: null,
+  briefOffen: null, todoNeu: { text: '', typ: 'hausaufgabe', anker: '' }, terminListe: 'psycho' };
+
+function tagesCheck() {
+  return live(re => {
+    const tag = S.tag, t = D.tage.find(x => x.datum === tag);
+    const holen = () => {
+      let x = D.tage.find(y => y.datum === tag);
+      if (!x) { x = { datum: tag, haken: [], satz: '' }; D.tage.push(x); }
+      return x;
+    };
+    const geh = n => { sofort(); S.tag = plusTage(tag, n); re(); };
+    return h('section', null,
+      h('div', { class: 'tagnav' },
+        h('h2', { style: { margin: 0 } }, 'Tages-Check'), h('span', { class: 'flex' }),
+        h('button', { class: 'rund klein', 'aria-label': 'Vortag', onclick: () => geh(-1) }, icon('links', 18)),
+        h('span', null, tag === heute() ? 'heute' : fmtKurz(tag)),
+        h('button', { class: 'rund klein', 'aria-label': 'Folgetag', disabled: tag >= heute(), onclick: () => geh(1) }, icon('rechts', 18))),
+      h('div', { class: 'kacheln' }, D.einstellungen.checkliste.map(p => {
+        const an = !!t && t.haken.includes(p.id);
+        return h('button', { class: 'kachel' + (an ? ' an' : ''), 'aria-pressed': String(an), 'aria-label': p.name,
+          onclick: () => { umschalten(holen().haken, p.id); speichern(); re(); } },
+          h('span', { class: 'emoji' }, p.icon), h('span', null, p.name));
+      })),
+      h('input', { class: 'satz', placeholder: 'Ein Satz zum Tag', 'aria-label': 'Ein Satz zum Tag', value: t ? t.satz : '', autocomplete: 'off',
+        oninput: e => { holen().satz = e.target.value; spaeter(); } }));
+  });
+}
+function vHeute() {
+  const woche = D.eintraege.filter(e => e.datum >= plusTage(heute(), -6)).sort(nachDatum);
+  return h('div', { class: 'stapel' },
+    h('header', { class: 'kopf' }, h('h1', null, 'Heute'), h('span', { class: 'datum' }, fmtLang(heute()))),
+    h('section', { class: 'karte' }, eintragFormular(entwurf(), true)),
+    tagesCheck(),
+    woche.length ? h('section', null, h('h2', null, 'Diese Woche'), h('div', { class: 'raster' }, woche.map(karte))) : null);
+}
+
+/* ---------- Ansicht: Sammlung ---------- */
+function gefiltert() {
+  const f = S.filter, q = f.text.toLowerCase();
+  return D.eintraege.filter(e =>
+    (!f.thema || e.themen.includes(f.thema)) && (!f.diag || e.diagnosen.includes(f.diag)) &&
+    (!f.muster || e.haeufigkeit === 'muster') && (!f.offen || !e.inTherapieBesprochen) && (!f.tag || e.datum === f.tag) &&
+    (!q || [e.beobachtung, e.deutung, e.offeneFrage].join(' ').toLowerCase().includes(q))
+  ).sort(nachDatum);
+}
+function zeitleiste(waehlen) {
+  const TAGE = 56, bis = heute(), von = plusTage(bis, -(TAGE - 1)), proTag = {};
+  D.eintraege.forEach(e => {
+    if (e.datum < von || e.datum > bis) return;
+    const l = proTag[e.datum] || (proTag[e.datum] = []), ts = e.themen.map(thema).filter(Boolean);
+    if (ts.length) l.push(...ts); else l.push(null);
+  });
+  const SP = 15, BR = 11, HO = 80, rang = t => t ? D.themen.indexOf(t) : 999;
+  const u = Math.min(12, HO / Math.max(1, ...Object.values(proTag).map(l => l.length)));
+  const kids = [];
+  for (let i = 0; i < TAGE; i++) {
+    const tag = plusTage(von, i), x = i * SP + 2, l = (proTag[tag] || []).sort((a, b) => rang(a) - rang(b));
+    const g = sv('g', { class: 'ztag', onclick: () => waehlen(tag) },
+      sv('title', null, fmtKurz(tag) + (l.length ? ': ' + l.map(t => t ? t.name : 'ohne Thema').join(', ') : '')),
+      sv('rect', { x, y: 0, width: BR, height: HO, rx: 5, class: 'hinter' + (tag === S.filter.tag ? ' gewaehlt' : '') }));
+    l.forEach((t, j) => g.append(sv('rect', { x, y: HO - (j + 1) * u + 0.5, width: BR, height: Math.max(2, u - 1.5), rx: 3, class: 'seg',
+      style: { fill: t ? t.farbe : 'var(--line)' } })));
+    kids.push(g);
+    if (new Date(tag + 'T12:00:00').getDay() === 1) kids.push(sv('text', { x, y: HO + 15, class: 'achse' }, tag.slice(8, 10) + '.' + tag.slice(5, 7) + '.'));
+  }
+  return sv('svg', { viewBox: `0 0 ${TAGE * SP + 4} ${HO + 20}`, class: 'zeitleiste', role: 'img', 'aria-label': 'Die letzten acht Wochen' }, kids);
+}
+function vSammlung() {
+  const f = S.filter;
+  let reListe;
+  const gewicht = id => D.eintraege.reduce((s, e) => s + (e.themen.includes(id) ? (HGEWICHT[e.haeufigkeit] || 1) : 0), 0);
+  const filter = live(re => {
+    const neu = () => { re(); reListe(); };
+    return h('section', { class: 'karte' },
+      h('div', { class: 'wolke' }, D.themen.map(t => {
+        const d = Math.round(Math.min(132, 80 + 9 * Math.sqrt(gewicht(t.id))));
+        return h('button', { class: 'kreis' + (f.thema === t.id ? ' an' : f.thema ? ' blass' : ''), title: t.fachwort || null,
+          style: { '--c': t.farbe, width: d + 'px', height: d + 'px' }, 'aria-pressed': String(f.thema === t.id),
+          onclick: () => { f.thema = f.thema === t.id ? '' : t.id; neu(); } },
+          h('span', { class: 'kname' }, t.name), h('span', { class: 'kzahl' }, D.eintraege.filter(e => e.themen.includes(t.id)).length));
+      })),
+      zeitleiste(tag => { f.tag = f.tag === tag ? '' : tag; neu(); }),
+      h('div', { class: 'reihe filterzeile' },
+        D.diagnosen.map(x => blase(x, f.diag === x.id, () => { f.diag = f.diag === x.id ? '' : x.id; neu(); })),
+        h('button', { class: 'pille' + (f.muster ? ' an' : ''), onclick: () => { f.muster = !f.muster; neu(); } }, icon('stern', 16, 'stern-ic'), 'Muster'),
+        h('button', { class: 'pille' + (f.offen ? ' an' : ''), onclick: () => { f.offen = !f.offen; neu(); } }, 'noch nicht besprochen'),
+        f.tag ? h('button', { class: 'pille an', onclick: () => { f.tag = ''; neu(); } }, fmtKurz(f.tag), icon('x', 14)) : null,
+        h('span', { class: 'flex' }),
+        h('label', { class: 'suche' }, icon('suche', 18), h('input', { type: 'search', placeholder: 'Suchen', value: f.text, 'aria-label': 'Suchen',
+          oninput: e => { f.text = e.target.value; reListe(); } }))));
+  });
+  const liste = live(re => {
+    reListe = re;
+    const l = gefiltert();
+    return l.length ? h('div', { class: 'raster' }, l.map(karte))
+      : h('p', { class: 'leer' }, D.eintraege.length ? 'Nichts gefunden.' : 'Noch leer. Der erste Eintrag entsteht unter „Heute“.');
+  });
+  return h('div', { class: 'stapel' }, h('header', { class: 'kopf' }, h('h1', null, 'Sammlung'), h('span', { class: 'datum' }, D.eintraege.length)), filter, liste);
+}
+
+/* ---------- Ansicht: ADHS & Depression ---------- */
+function vDiagnosen() {
+  const [A, B] = D.diagnosen;
+  const gr = { a: [], ab: [], b: [] };
+  D.eintraege.forEach(e => {
+    const a = e.diagnosen.includes(A.id), b = e.diagnosen.includes(B.id);
+    if (a && b) gr.ab.push(e); else if (a) gr.a.push(e); else if (b) gr.b.push(e);
+  });
+  if (!S.venn) S.venn = gr.ab.length ? 'ab' : gr.b.length && !gr.a.length ? 'b' : 'a';
+  const W = 620, H = 320, r = 128, ax = 245, bx = 375, cy = 178;
+  const zahl = (k, x) => sv('text', { x, y: cy + 14, class: 'vzahl' + (S.venn === k ? ' aktiv' : '') }, gr[k].length);
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'venn', role: 'img',
+    'aria-label': `nur ${A.name}: ${gr.a.length}, beides: ${gr.ab.length}, nur ${B.name}: ${gr.b.length}` },
+    sv('circle', { cx: ax, cy, r, class: 'vk', style: { fill: A.farbe } }),
+    sv('circle', { cx: bx, cy, r, class: 'vk', style: { fill: B.farbe } }),
+    sv('text', { x: ax - 45, y: 32, class: 'vlabel' }, A.name), sv('text', { x: bx + 45, y: 32, class: 'vlabel' }, B.name),
+    zahl('a', ax - 64), zahl('ab', (ax + bx) / 2), zahl('b', bx + 64),
+    sv('text', { x: (ax + bx) / 2, y: cy + 40, class: 'vsub' }, 'beides'));
+  svg.addEventListener('click', ev => {
+    const pt = svg.createSVGPoint();
+    pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const ina = Math.hypot(p.x - ax, p.y - cy) <= r, inb = Math.hypot(p.x - bx, p.y - cy) <= r;
+    const k = ina && inb ? 'ab' : ina ? 'a' : inb ? 'b' : null;
+    if (k) { S.venn = k; render(); }
+  });
+  const reiter = (k, label) => h('button', { class: 'pille' + (S.venn === k ? ' an' : ''), onclick: () => { S.venn = k; render(); } },
+    label, h('span', { class: 'muted' }, String(gr[k].length)));
+  return h('div', { class: 'stapel' },
+    h('header', { class: 'kopf' }, h('h1', null, A.name + ' & ' + B.name)),
+    h('section', { class: 'karte' }, svg, h('div', { class: 'tabs' }, reiter('a', 'nur ' + A.name), reiter('ab', 'beides'), reiter('b', 'nur ' + B.name))),
+    gr[S.venn].length ? h('div', { class: 'raster' }, gr[S.venn].sort(nachDatum).map(karte))
+      : h('p', { class: 'leer' }, 'Beim Eintrag „' + A.name + '“ oder „' + B.name + '“ antippen, dann landet er hier.'));
+}
+
+/* ---------- Ansicht: Strategien ---------- */
+function strategieKarte(s) {
+  const ts = s.themen.map(thema).filter(Boolean), zahl = v => s.anwendungen.filter(a => a.half === v).length;
+  let offen = false;
+  return h('article', { class: 'strategie', style: { '--c': ts[0] ? ts[0].farbe : 'var(--line)' } },
+    h('button', { class: 'sname', onclick: () => strategieDialog(s) },
+      h('span', { class: 'punkte' }, ts.map(t => h('i', { class: 'punkt', style: { '--c': t.farbe }, title: t.name }))), s.name),
+    s.anwendungen.length ? h('div', { class: 'szahlen' }, [true, false, null].map(v => h('span', null, EMO(v) + ' ' + zahl(v)))) : null,
+    live(re => offen
+      ? h('div', { class: 'reihe' },
+        [true, false, null].map(v => h('button', { class: 'emoji-knopf', 'aria-label': v === true ? 'hat geholfen' : v === false ? 'hat nicht geholfen' : 'unklar',
+          onclick: () => { s.anwendungen.push({ datum: heute(), half: v }); if (speichern()) toast('Eingetragen'); render(); } }, EMO(v))),
+        h('button', { class: 'rund klein', 'aria-label': 'Abbrechen', onclick: () => { offen = false; re(); } }, icon('x', 18)))
+      : h('div', null, h('button', { class: 'pille', onclick: () => { offen = true; re(); } }, icon('check', 18), 'heute gemacht'))));
+}
+function strategieDialog(s) {
+  const m = s ? { name: s.name, themen: [...s.themen], beschreibung: s.beschreibung || '' } : { name: '', themen: [], beschreibung: '' };
+  const dl = $('#dlg');
+  dl.oncancel = null; dl.onclose = null;
+  const name = h('input', { class: 'gross-input', placeholder: 'Was hilft?', 'aria-label': 'Name der Strategie', value: m.name, oninput: e => { m.name = e.target.value; } });
+  const sichern = () => {
+    if (leer(m.name)) { toast('Bitte einen Namen eingeben.', true); name.focus(); return; }
+    if (s) Object.assign(s, m); else D.strategien.push(Object.assign({ id: uid() }, m, { anwendungen: [] }));
+    speichern(); dl.close(); render();
+  };
+  dl.replaceChildren(h('div', { class: 'eingabe' },
+    name,
+    live(re => h('div', { class: 'blasen' }, D.themen.map(t => blase(t, m.themen.includes(t.id), () => { umschalten(m.themen, t.id); re(); })))),
+    h('div', { class: 'extra deu' }, icon('deutung', 18), h('textarea', { rows: 2, placeholder: 'Wie genau? (optional)', 'aria-label': 'Wie genau',
+      value: m.beschreibung, oninput: e => { m.beschreibung = e.target.value; } })),
+    s && s.anwendungen.length ? h('div', { class: 'verlauf' }, [...s.anwendungen].sort((a, b) => b.datum.localeCompare(a.datum)).map(a =>
+      h('span', { class: 'pille' }, EMO(a.half) + ' ' + fmtKurz(a.datum), h('button', { class: 'rund klein', 'aria-label': 'Eintrag entfernen',
+        style: { width: '26px', height: '26px' }, onclick: () => { s.anwendungen = s.anwendungen.filter(y => y !== a); speichern(); strategieDialog(s); } }, icon('x', 14))))) : null,
+    h('div', { class: 'aktionen' }, h('span', { class: 'flex' }),
+      s ? h('button', { class: 'rund gefahr', 'aria-label': 'Strategie löschen', onclick: () => {
+        if (!confirm('Strategie „' + s.name + '“ löschen?')) return;
+        D.strategien = D.strategien.filter(x => x !== s); speichern(); dl.close(); render();
+      } }, icon('muell')) : null,
+      h('button', { class: 'rund', 'aria-label': 'Abbrechen', onclick: () => dl.close() }, icon('x')),
+      h('button', { class: 'speichern', 'aria-label': 'Speichern', onclick: sichern }, icon('check', 30)))));
+  if (!dl.open) dl.showModal();
+  if (!s) name.focus();
+}
+function vStrategien() {
+  const ohne = D.themen.filter(t => !D.strategien.some(s => s.themen.includes(t.id)));
+  return h('div', { class: 'stapel' },
+    h('header', { class: 'kopf', style: { 'align-items': 'center' } }, h('h1', null, 'Strategien'), h('span', { class: 'flex' }),
+      h('button', { class: 'rund primaer', title: 'Neue Strategie', 'aria-label': 'Neue Strategie', onclick: () => strategieDialog(null) }, icon('plus', 24))),
+    ohne.length ? h('div', { class: 'ohne' }, h('span', { class: 'muted klein' }, 'Noch ohne:'),
+      ohne.map(t => h('span', { class: 'blase an mini', style: { '--c': t.farbe } }, t.name))) : null,
+    D.strategien.length ? h('div', { class: 'raster' }, D.strategien.map(strategieKarte))
+      : h('div', { class: 'leer' }, h('button', { class: 'primaer-knopf', onclick: () => strategieDialog(null) }, icon('plus', 20), 'Erste Strategie')));
+}
+
+/* ---------- Ansicht: Termin (Ausdruck) ---------- */
+function druckInhalt(von, bis) {
+  const es = D.eintraege.filter(e => e.datum >= von && e.datum <= bis);
+  const rang = e => e.haeufigkeit in HRANG ? HRANG[e.haeufigkeit] : 3;
+  const sortiere = l => l.sort((a, b) => rang(a) - rang(b) || a.datum.localeCompare(b.datum));
+  // Jeder Eintrag erscheint nur einmal, beim ersten seiner Themen.
+  const vergeben = new Set(), gruppen = [];
+  D.themen.forEach(t => {
+    const l = es.filter(e => !vergeben.has(e.id) && e.themen.includes(t.id));
+    l.forEach(e => vergeben.add(e.id));
+    if (l.length) gruppen.push([t, sortiere(l)]);
+  });
+  const rest = es.filter(e => !vergeben.has(e.id));
+  if (rest.length) gruppen.push([null, sortiere(rest)]);
+  const fragen = es.filter(e => !leer(e.offeneFrage)).sort((a, b) => a.datum.localeCompare(b.datum));
+  const ohne = D.themen.filter(t => !D.strategien.some(s => s.themen.includes(t.id)));
+  const zeitraum = fmt(von) + ' – ' + fmt(bis);
+  const diagZahl = D.diagnosen.map(x => x.name + ' ' + es.filter(e => e.diagnosen.includes(x.id)).length).join(' · ');
+  const haeuf = e => e.haeufigkeit === 'muster' ? '★ Muster' : e.haeufigkeit === 'mehrfach' ? 'öfter' : e.haeufigkeit === 'einmalig' ? '1×' : '';
+  return h('div', { class: 'druck' },
+    h('section', { class: 'seite' },
+      h('h1', null, 'Beobachtungen'),
+      h('p', { class: 'muted' }, zeitraum + ' · ' + es.length + ' Einträge · ' + diagZahl),
+      gruppen.length ? gruppen.map(([t, l]) => h('div', null,
+        h('h2', { style: { '--c': t ? t.farbe : '#eee' } }, t ? t.name + (t.fachwort ? ' (' + t.fachwort + ')' : '') : 'Ohne Thema', ' · ' + l.length),
+        l.map(e => {
+          const weitere = e.themen.map(thema).filter(x => x && x !== t).map(x => x.name);
+          const ds = e.diagnosen.map(diag).filter(Boolean).map(x => x.name);
+          return h('div', { class: 'dzeile' },
+            h('span', null, fmt(e.datum).slice(0, 6), ' ', h('b', null, haeuf(e))),
+            h('span', null, kurz(e.beobachtung || '–', 300),
+              leer(e.deutung) ? null : h('span', { class: 'ddeu' }, ' · Vermutung: ' + kurz(e.deutung, 170)),
+              ds.length ? h('span', { class: 'muted' }, ' · ' + ds.join(', ')) : null,
+              weitere.length ? h('span', { class: 'muted' }, ' · auch: ' + weitere.join(', ')) : null,
+              e.inTherapieBesprochen ? h('span', { class: 'muted' }, ' · schon besprochen') : null));
+        }))) : h('p', null, 'Keine Einträge in diesem Zeitraum.')),
+    h('section', { class: 'seite' },
+      h('h1', null, 'Offene Fragen'), h('p', { class: 'muted' }, zeitraum),
+      fragen.length ? h('ol', null, fragen.map(e => h('li', null, e.offeneFrage.trim(), h('span', { class: 'muted' }, ' (' + fmt(e.datum) + ')'))))
+        : h('p', null, 'Keine offenen Fragen in diesem Zeitraum.')),
+    h('section', { class: 'seite' },
+      h('h1', null, 'Themen ohne Strategie'), h('p', { class: 'muted' }, 'Stand ' + fmt(heute())),
+      ohne.length ? h('ul', null, ohne.map(t => h('li', null, h('b', null, t.name), t.fachwort ? ' (' + t.fachwort + ')' : '')))
+        : h('p', null, 'Jedes Thema hat mindestens eine Strategie.')));
+}
+function vTermin() {
+  const E = D.einstellungen;
+  if (!S.druckVon) S.druckVon = E.letzteStunde || plusTage(heute(), -13);
+  if (!S.druckBis) S.druckBis = heute();
+  return h('div', { class: 'stapel' },
+    h('header', { class: 'kopf nicht-drucken' }, h('h1', null, 'Termin'),
+      E.letzteStunde ? h('span', { class: 'datum' }, 'letzte Stunde ' + fmt(E.letzteStunde)) : null),
+    h('section', { class: 'karte nicht-drucken' }, h('div', { class: 'reihe' },
+      h('input', { type: 'date', class: 'datum-chip', value: S.druckVon, 'aria-label': 'von', onchange: e => { S.druckVon = e.target.value || S.druckVon; render(); } }),
+      icon('rechts', 18),
+      h('input', { type: 'date', class: 'datum-chip', value: S.druckBis, 'aria-label': 'bis', onchange: e => { S.druckBis = e.target.value || S.druckBis; render(); } }),
+      h('span', { class: 'flex' }),
+      h('button', { class: 'pille', onclick: () => {
+        E.letzteStunde = heute(); S.druckVon = null;
+        if (speichern()) toast('Gemerkt: heute war Therapie');
+        render();
+      } }, icon('check', 16), 'Heute war Therapie'),
+      h('button', { class: 'primaer-knopf', onclick: () => window.print() }, icon('drucken', 20), 'Drucken'))),
+    h('div', { class: 'papier' }, druckInhalt(S.druckVon, S.druckBis)));
+}
+
+/* ---------- Ansicht: Einstellungen ---------- */
+function themaLoeschen(t) {
+  const n = D.eintraege.filter(e => e.themen.includes(t.id)).length;
+  if (!confirm('„' + t.name + '“ löschen?' + (n ? ' ' + n + ' Einträge verlieren dieses Thema, bleiben aber erhalten.' : ''))) return;
+  D.themen = D.themen.filter(x => x !== t);
+  D.eintraege.forEach(e => { e.themen = e.themen.filter(id => id !== t.id); });
+  D.strategien.forEach(s => { s.themen = s.themen.filter(id => id !== t.id); });
+  if (S.filter.thema === t.id) S.filter.thema = '';
+  speichern(); render();
+}
+function vEinstellungen() {
+  const E = D.einstellungen;
+  const namensfeld = (o, k) => h('input', { class: 'name', value: o[k], 'aria-label': 'Name', onchange: e => {
+    if (leer(e.target.value)) { e.target.value = o[k]; return; }
+    o[k] = e.target.value; speichern();
+  } });
+  return h('div', { class: 'stapel' },
+    h('header', { class: 'kopf' }, h('h1', null, 'Einstellungen')),
+    h('section', { class: 'karte' }, h('h2', null, 'Themen'),
+      D.themen.map(t => h('div', { class: 'zeile' },
+        h('button', { class: 'farbknopf', style: { '--c': t.farbe }, title: 'Farbe wechseln', 'aria-label': 'Farbe wechseln',
+          onclick: () => { t.farbe = PASTELL[(PASTELL.indexOf(t.farbe) + 1) % PASTELL.length]; speichern(); render(); } }),
+        namensfeld(t, 'name'),
+        t.fachwort ? h('span', { class: 'muted fach' }, t.fachwort) : null,
+        h('button', { class: 'rund klein gefahr', 'aria-label': 'Thema löschen', onclick: () => themaLoeschen(t) }, icon('muell', 18)))),
+      h('button', { class: 'pille', onclick: () => {
+        D.themen.push({ id: uid(), name: 'Neues Thema', farbe: PASTELL[D.themen.length % PASTELL.length] }); speichern(); render();
+      } }, icon('plus', 16), 'Thema')),
+    h('section', { class: 'karte' }, h('h2', null, 'Tages-Check'),
+      E.checkliste.map(p => h('div', { class: 'zeile' },
+        h('input', { class: 'emoji-in', value: p.icon, 'aria-label': 'Symbol', onchange: e => { p.icon = e.target.value.trim() || p.icon; speichern(); } }),
+        namensfeld(p, 'name'),
+        h('button', { class: 'rund klein gefahr', 'aria-label': 'Punkt löschen', onclick: () => {
+          E.checkliste = E.checkliste.filter(x => x !== p); speichern(); render();
+        } }, icon('muell', 18)))),
+      h('button', { class: 'pille', onclick: () => { E.checkliste.push({ id: uid(), icon: '⭐', name: 'Neu' }); speichern(); render(); } }, icon('plus', 16), 'Punkt')),
+    h('section', { class: 'karte' }, h('h2', null, 'Letzte Therapiestunde'),
+      h('input', { type: 'date', class: 'datum-chip', value: E.letzteStunde || '', 'aria-label': 'Letzte Therapiestunde',
+        onchange: e => { E.letzteStunde = e.target.value || null; S.druckVon = null; speichern(); } })),
+    h('section', { class: 'karte' }, h('h2', null, 'Daten'),
+      h('p', { class: 'muted klein', style: { 'margin-top': 0 } }, 'Liegen nur in diesem Browser. Export = Sicherung und Weg aufs andere Gerät. '
+        + D.eintraege.length + ' Einträge, ' + D.strategien.length + ' Strategien, ' + D.tage.length + ' Tage.'),
+      h('div', { class: 'reihe' },
+        h('button', { class: 'primaer-knopf', onclick: exportieren }, icon('export', 18), 'Exportieren'),
+        h('label', { class: 'pille', style: { cursor: 'pointer' } }, icon('import', 18), 'Importieren',
+          h('input', { type: 'file', accept: '.json,application/json', hidden: true,
+            onchange: e => { const f = e.target.files[0]; e.target.value = ''; if (f) importieren(f); } })))));
+}
+
+/* ---------- Fokus: vier Module ----------
+   Für alle Module gilt: jede Übung in unter zwei Minuten, jedes Feld überspringbar, ein einziges ausgefülltes Feld
+   ist ein gültiger Eintrag. Keine Serien, Erinnerungen, Prozente, Glückwünsche und keine Deutung der Daten. */
+const modulKopf = ([, name, , ic], reiter) => h('div', { class: 'modulkopf nicht-drucken' },
+  h('h1', null, icon(ic, 28), name), h('span', { class: 'flex' }), reiter || null);
+const reiterleiste = (wert, optionen, setze) => h('div', { class: 'unter' }, optionen.map(([k, l]) =>
+  h('button', { class: 'pille' + (wert === k ? ' an' : ''), 'aria-pressed': String(wert === k), onclick: () => setze(k) }, l)));
+const wahl = (wert, optionen, setze) => optionen.map(([v, l]) => h('button', { class: 'pille' + (wert === v ? ' an' : ''),
+  'aria-pressed': String(wert === v), onclick: () => setze(wert === v ? null : v) }, l));
+function vFokus() {
+  const E = D.einstellungen, akt = MODULE.find(m => m[0] === E.fokus) || MODULE[0];
+  const inhalt = { schritte: modSchritte, koerper: modKoerper, brief: modBrief, todos: modTodos }[akt[0]];
+  return h('div', { class: 'fokus' },
+    h('section', { class: 'modul' }, inhalt(akt)),
+    h('aside', { class: 'rand nicht-drucken', 'aria-label': 'Andere Module' }, MODULE.filter(m => m !== akt).map(([k, name, kurzname, ic]) =>
+      h('button', { title: name + ' als Fokus', 'aria-label': name + ' als Fokus wählen',
+        onclick: () => { E.fokus = k; speichern(); render(); scrollTo(0, 0); } }, icon(ic, 24), h('span', null, kurzname)))));
+}
+
+/* Modul 1: Tagesschritte und angenehme Anteile */
+const zeigeDetail = s => !leer(s.detail) || (!leer(s.angenehm) && s.angenehm.trim().length < 40);
+function modSchritte(m) {
+  const u = S.unter.schritte;
+  return h('div', null,
+    modulKopf(m, reiterleiste(u, [['heute', 'Schritte'], ['angenehmes', 'Angenehmes']], k => { S.unter.schritte = k; render(); })),
+    u === 'angenehmes' ? angenehmes() : schritteTag());
+}
+function schritteTag() {
+  const tag = S.schritteTag;
+  let reListe;
+  const vonTag = () => D.schritte.filter(s => s.datum === tag).sort((a, b) => a.pos - b.pos);
+  const eingabe = h('input', { placeholder: 'Schritt', 'aria-label': 'Neuer Schritt', autocomplete: 'off',
+    onkeydown: e => { if (e.key === 'Enter') hinzu(); } });
+  function hinzu() {
+    if (leer(eingabe.value)) { eingabe.focus(); return; }
+    const l = vonTag();
+    D.schritte.push({ id: uid(), datum: tag, text: eingabe.value.trim(), dauer: null, angenehm: '', detail: '', frage: '',
+      pos: l.length ? l[l.length - 1].pos + 1 : 0, erstellt: jetzt() });
+    if (!speichern()) { D.schritte.pop(); return; }
+    eingabe.value = '';
+    reListe();
+    eingabe.focus();
+  }
+  const liste = live(re => {
+    reListe = re;
+    const el = h('div', { class: 'schritte' });
+    vonTag().forEach(s => el.append(schrittKarte(s, el, re)));
+    return el;
+  });
+  return h('div', null,
+    h('div', { class: 'reihe', style: { 'margin-bottom': '12px' } },
+      tag === heute() ? h('strong', null, 'Heute')
+        : h('button', { class: 'pille', onclick: () => { S.schritteTag = heute(); render(); } }, icon('links', 16), 'zu heute'),
+      h('span', { class: 'flex' }),
+      h('input', { type: 'date', class: 'datum-chip', value: tag, max: heute(), 'aria-label': 'Anderen Tag wählen',
+        onchange: e => { if (e.target.value) { S.schritteTag = e.target.value; render(); } } })),
+    h('div', { class: 'neu-zeile' }, eingabe, h('button', { class: 'rund primaer', 'aria-label': 'Schritt hinzufügen', onclick: hinzu }, icon('plus'))),
+    liste);
+}
+function schrittKarte(s, listeEl, reListe) {
+  let reDetail, pruefT;
+  // Die Rückfrage führt zum Detail; sie erscheint bei kurzem "angenehm daran" und bleibt pro Schritt dieselbe.
+  const detail = live(re => {
+    reDetail = re;
+    if (!zeigeDetail(s)) return h('div', { hidden: true });
+    if (!s.frage) { s.frage = FRAGEN[Math.floor(Math.random() * FRAGEN.length)]; spaeter(); }
+    return h('div', { class: 'detail' },
+      h('div', { class: 'dfrage' }, icon('stern', 16, 'stern-ic'), s.frage),
+      h('textarea', { rows: 2, value: s.detail || '', 'aria-label': 'Detail: ' + s.frage, oninput: e => { s.detail = e.target.value; spaeter(); } }));
+  });
+  return h('div', { class: 'schritt', 'data-id': s.id },
+    h('span', { class: 'griff', title: 'Ziehen zum Sortieren', onpointerdown: e => ziehen(e, listeEl) }, icon('griff', 20)),
+    h('div', { class: 'sinhalt' },
+      h('div', { class: 'reihe', style: { 'flex-wrap': 'nowrap' } },
+        h('input', { class: 'stext', value: s.text, 'aria-label': 'Bezeichnung', oninput: e => { s.text = e.target.value; spaeter(); } }),
+        h('button', { class: 'rund klein', 'aria-label': 'Schritt löschen', onclick: () => {
+          if ((!leer(s.angenehm) || !leer(s.detail)) && !confirm('Diesen Schritt löschen?')) return;
+          D.schritte = D.schritte.filter(x => x !== s);
+          speichern(); reListe();
+        } }, icon('x', 16))),
+      live(re => h('div', { class: 'dauer' }, wahl(s.dauer, DAUER, v => { s.dauer = v; speichern(); re(); }))),
+      h('textarea', { rows: 2, placeholder: 'angenehm daran', 'aria-label': 'angenehm daran', value: s.angenehm || '',
+        oninput: e => { s.angenehm = e.target.value; spaeter(); clearTimeout(pruefT); pruefT = setTimeout(reDetail, 700); } }),
+      detail));
+}
+// Umsortieren mit Finger, Stift oder Maus über den Griff. Die Ereignisse hängen am Dokument, weil das Umhängen
+// des Elements im DOM eine Pointer-Capture am Griff aufheben würde.
+function ziehen(e, listeEl) {
+  if (e.button > 0) return;
+  e.preventDefault();
+  const item = e.currentTarget.closest('.schritt'), pid = e.pointerId;
+  item.classList.add('zieht');
+  const bewegen = ev => {
+    if (ev.pointerId !== pid) return;
+    ev.preventDefault();
+    const ziel = [...listeEl.children].filter(x => x !== item)
+      .find(x => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; }) || null;
+    if (ziel !== item.nextElementSibling) listeEl.insertBefore(item, ziel);
+  };
+  const ende = ev => {
+    if (ev.pointerId !== pid) return;
+    document.removeEventListener('pointermove', bewegen);
+    document.removeEventListener('pointerup', ende);
+    document.removeEventListener('pointercancel', ende);
+    item.classList.remove('zieht');
+    [...listeEl.children].forEach((x, i) => { const s = D.schritte.find(y => y.id === x.dataset.id); if (s) s.pos = i; });
+    speichern();
+  };
+  document.addEventListener('pointermove', bewegen, { passive: false });
+  document.addEventListener('pointerup', ende);
+  document.addEventListener('pointercancel', ende);
+}
+function angenehmes() {
+  const alle = D.schritte.filter(s => !leer(s.detail)), grenze = plusTage(heute(), -55);
+  const l = alle.filter(s => s.datum >= grenze).sort((a, b) => b.datum.localeCompare(a.datum) || b.pos - a.pos);
+  return h('div', null,
+    alle.length ? h('button', { class: 'primaer-knopf', onclick: () => zufallsEintrag(alle) }, icon('zufall', 20), 'zufälliger Eintrag') : null,
+    l.length ? h('ul', { class: 'liste-text' }, l.map(s => h('li', null, h('span', { class: 'datum' }, fmtKurz(s.datum)), s.detail)))
+      : h('p', { class: 'leer' }, 'Hier erscheinen die Detail-Texte.'));
+}
+function zufallsEintrag(alle) {
+  const s = alle[Math.floor(Math.random() * alle.length)], dl = $('#dlg');
+  dl.oncancel = null; dl.onclose = null;
+  dl.replaceChildren(h('p', { class: 'muted', style: { margin: 0 } }, fmt(s.datum)), h('p', { class: 'gross-text' }, s.detail),
+    h('div', { class: 'aktionen' }, h('span', { class: 'flex' }),
+      alle.length > 1 ? h('button', { class: 'rund', 'aria-label': 'Anderer Eintrag', onclick: () => zufallsEintrag(alle) }, icon('zufall')) : null,
+      h('button', { class: 'rund', 'aria-label': 'Schliessen', onclick: () => dl.close() }, icon('x'))));
+  if (!dl.open) dl.showModal();
+}
+
+/* Modul 2: Körper-Check. Es wird nirgends ein Gefühlswort verlangt. */
+const neuerCheck = () => ({ seite: 'vorne', marker: [], auswahl: null, verlauf: null, bewertung: null, timerBis: 0 });
+function figur(seite) {
+  return sv('g', { class: 'figur' },
+    sv('circle', { cx: 100, cy: 44, r: 28 }),
+    sv('rect', { x: 89, y: 64, width: 22, height: 28, rx: 8 }),
+    sv('rect', { x: 60, y: 84, width: 80, height: 150, rx: 34 }),
+    sv('rect', { x: 64, y: 204, width: 72, height: 58, rx: 24 }),
+    sv('polyline', { class: 'glied', points: '70,100 50,170 42,236', 'stroke-width': 20 }),
+    sv('polyline', { class: 'glied', points: '130,100 150,170 158,236', 'stroke-width': 20 }),
+    sv('circle', { cx: 41, cy: 250, r: 12 }), sv('circle', { cx: 159, cy: 250, r: 12 }),
+    sv('polyline', { class: 'glied', points: '84,250 81,340 79,420', 'stroke-width': 28 }),
+    sv('polyline', { class: 'glied', points: '116,250 119,340 121,420', 'stroke-width': 28 }),
+    sv('ellipse', { cx: 74, cy: 437, rx: 17, ry: 9 }), sv('ellipse', { cx: 126, cy: 437, rx: 17, ry: 9 }),
+    seite === 'hinten' ? [sv('path', { class: 'ruecken', d: 'M100 96V226' }), sv('path', { class: 'ruecken', d: 'M78 112q10 14 2 30M122 112q-10 14-2 30' })] : null);
+}
+function modKoerper(m) {
+  const u = S.unter.koerper;
+  return h('div', null,
+    modulKopf(m, reiterleiste(u, [['check', 'Check'], ['auswertung', 'Auswertung']], k => { S.unter.koerper = k; render(); })),
+    u === 'auswertung' ? koerperAuswertung() : koerperCheck());
+}
+function koerperCheck() {
+  if (!S.kc) S.kc = neuerCheck();
+  const k = S.kc;
+  return live(re => {
+    const gewaehlt = k.marker.find(x => x.id === k.auswahl);
+    const svg = sv('svg', { viewBox: '0 0 200 460', class: 'koerper', role: 'img',
+      'aria-label': 'Körper ' + k.seite + '. Antippen setzt einen Punkt.' },
+      figur(k.seite),
+      k.marker.filter(x => x.seite === k.seite).map(x => sv('circle', { class: 'marker' + (x.id === k.auswahl ? ' gewaehlt' : ''),
+        cx: x.x, cy: x.y, r: 14, 'data-id': x.id, style: { 'fill-opacity': x.intensitaet / 5 } })));
+    svg.addEventListener('click', ev => {
+      const getroffen = ev.target.closest('.marker');
+      if (getroffen) { k.auswahl = getroffen.dataset.id; re(); return; }
+      const pt = svg.createSVGPoint();
+      pt.x = ev.clientX; pt.y = ev.clientY;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      const neu = { id: uid(), seite: k.seite, x: Math.round(p.x), y: Math.round(p.y), intensitaet: 3, woerter: [] };
+      k.marker.push(neu);
+      k.auswahl = neu.id;
+      re();
+    });
+    return h('div', null,
+      h('div', { class: 'kc' },
+        h('div', null,
+          h('div', { class: 'unter', style: { 'justify-content': 'center', 'margin-bottom': '8px' } },
+            [['vorne', 'vorne'], ['hinten', 'hinten']].map(([s, l]) => h('button', { class: 'pille' + (k.seite === s ? ' an' : ''),
+              onclick: () => { k.seite = s; re(); } }, l))),
+          svg),
+        h('div', null, gewaehlt ? markerFeld(gewaehlt, k, re) : h('p', { class: 'muted' }, 'Antippen, wo du etwas spürst.'))),
+      h('div', { class: 'titel-klein' }, 'Verlauf'),
+      h('div', { class: 'reihe' }, stilleMinute(k, re),
+        wahl(k.verlauf, [['staerker', 'stärker'], ['schwaecher', 'schwächer'], ['unveraendert', 'unverändert']], v => { k.verlauf = v; re(); })),
+      h('div', { class: 'titel-klein' }, 'Bewertung'),
+      h('div', { class: 'reihe' },
+        wahl(k.bewertung, [['angenehm', 'eher angenehm'], ['unangenehm', 'eher unangenehm'], ['weissnicht', 'weiss nicht']], v => { k.bewertung = v; re(); })),
+      h('div', { class: 'aktionen', style: { 'margin-top': '20px' } }, h('span', { class: 'flex' }),
+        h('button', { class: 'rund', 'aria-label': 'Verwerfen', onclick: () => { S.kc = neuerCheck(); render(); } }, icon('x')),
+        h('button', { class: 'speichern', 'aria-label': 'Speichern', onclick: () => {
+          if (!k.marker.length && !k.verlauf && !k.bewertung) { toast('Noch nichts eingetragen.', true); return; }
+          D.koerper.push({ id: uid(), datum: heute(), zeit: jetzt(), verlauf: k.verlauf, bewertung: k.bewertung,
+            marker: k.marker.map(({ id, seite, x, y, intensitaet, woerter }) => ({ id, seite, x, y, intensitaet, woerter })) });
+          if (!speichern()) { D.koerper.pop(); return; }
+          toast('Gespeichert');
+          S.kc = neuerCheck();
+          render();
+        } }, icon('check', 30))));
+  });
+}
+function markerFeld(x, k, re) {
+  const L = D.einstellungen.koerperwoerter;
+  const eigenes = h('input', { placeholder: 'eigenes Wort', 'aria-label': 'eigenes Wort', autocomplete: 'off',
+    onkeydown: e => { if (e.key === 'Enter') dazu(); } });
+  // Eigene Wörter werden der Liste dauerhaft hinzugefügt.
+  function dazu() {
+    const w = eigenes.value.trim();
+    if (!w) return;
+    const vorhanden = L.find(y => y.toLowerCase() === w.toLowerCase());
+    if (!vorhanden) { L.push(w); speichern(); }
+    const wort = vorhanden || w;
+    if (!x.woerter.includes(wort)) x.woerter.push(wort);
+    re();
+  }
+  return h('div', null,
+    h('div', { class: 'titel-klein', style: { 'margin-top': 0 } }, 'Stärke'),
+    h('div', { class: 'reihe' }, [1, 2, 3, 4, 5].map(n => h('button', { class: 'rund klein' + (x.intensitaet === n ? ' an' : ''),
+      'aria-label': 'Stärke ' + n, 'aria-pressed': String(x.intensitaet === n), onclick: () => { x.intensitaet = n; re(); } }, String(n)))),
+    h('div', { class: 'titel-klein' }, 'Wie'),
+    h('div', { class: 'wortchips' }, L.map(w => h('button', { class: 'pille' + (x.woerter.includes(w) ? ' an' : ''),
+      'aria-pressed': String(x.woerter.includes(w)), onclick: () => { umschalten(x.woerter, w); re(); } }, w))),
+    h('div', { class: 'neu-zeile', style: { 'margin-top': '10px' } }, eigenes,
+      h('button', { class: 'rund klein', 'aria-label': 'Wort hinzufügen', onclick: dazu }, icon('plus', 18))),
+    h('button', { class: 'pille gefahr', style: { 'margin-top': '14px' }, onclick: () => {
+      k.marker = k.marker.filter(y => y !== x); k.auswahl = null; re();
+    } }, icon('muell', 16), 'Punkt entfernen'));
+}
+// Stiller Timer: keine Töne, keine Animation, nur die Uhrzeit, bis wann.
+function stilleMinute(k, re) {
+  if (k.timerBis > Date.now()) return h('span', { class: 'pille' }, 'still bis ' + new Date(k.timerBis).toLocaleTimeString('de-DE'));
+  return h('button', { class: 'pille', onclick: () => {
+    k.timerBis = Date.now() + 60000;
+    setTimeout(() => { if (S.kc === k) re(); }, 60300);
+    re();
+  } }, '1 Minute');
+}
+function koerperAuswertung() {
+  const grenze = plusTage(heute(), -55);
+  const marker = D.koerper.filter(c => c.datum >= grenze).flatMap(c => c.marker);
+  const zahl = {};
+  marker.forEach(x => x.woerter.forEach(w => { zahl[w] = (zahl[w] || 0) + 1; }));
+  const woerter = Object.entries(zahl).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const ansicht = seite => sv('svg', { viewBox: '0 0 200 460', class: 'koerper still', role: 'img', 'aria-label': 'Körper ' + seite },
+    sv('defs', null, sv('radialGradient', { id: 'hitze-' + seite },
+      sv('stop', { offset: '0%', style: { 'stop-color': 'var(--mark)', 'stop-opacity': '1' } }),
+      sv('stop', { offset: '100%', style: { 'stop-color': 'var(--mark)', 'stop-opacity': '0' } }))),
+    figur(seite),
+    marker.filter(x => x.seite === seite).map(x => sv('circle', { cx: x.x, cy: x.y, r: 26, fill: `url(#hitze-${seite})`,
+      style: { opacity: String(0.12 + x.intensitaet * 0.1) } })));
+  return h('div', null,
+    h('div', { class: 'heat' }, ['vorne', 'hinten'].map(s => h('figure', null, ansicht(s), h('figcaption', null, s)))),
+    woerter.length ? h('ul', { class: 'woerterliste' }, woerter.map(([w, n]) => h('li', null, h('span', null, w), h('span', { class: 'muted' }, String(n)))))
+      : null);
+}
+
+/* Modul 3: Brief an eine Freundin. Keine Vorlagen, keine Beispielsätze. */
+function briefEntwurf() {
+  if (!S.briefEntwurf) {
+    let a = null;
+    try { a = JSON.parse(localStorage.getItem(BRIEF_KEY)); } catch (e) { a = null; }
+    S.briefEntwurf = Object.assign({ situation: '', text: '' }, a && typeof a === 'object' ? a : {});
+  }
+  return S.briefEntwurf;
+}
+const briefMerken = () => { try { localStorage.setItem(BRIEF_KEY, JSON.stringify(S.briefEntwurf)); } catch (e) { /* nur Komfort */ } };
+function modBrief(m) {
+  const u = S.unter.brief, offen = S.briefOffen && D.briefe.find(b => b.id === S.briefOffen);
+  return h('div', null,
+    modulKopf(m, reiterleiste(u, [['schreiben', 'Schreiben'], ['lesen', 'Bereit zum Lesen']], k => { S.unter.brief = k; S.briefOffen = null; render(); })),
+    u === 'schreiben' ? briefSchreiben() : offen ? briefLesen(offen) : briefListe());
+}
+function briefSchreiben() {
+  const m = briefEntwurf();
+  const feld = (k, zeilen, label, platzhalter) => [h('div', { class: 'titel-klein', style: { 'margin-top': '0' } }, label),
+    h('textarea', { rows: zeilen, value: m[k], placeholder: platzhalter || null, 'aria-label': label, oninput: e => { m[k] = e.target.value; briefMerken(); } })];
+  return h('div', { class: 'eingabe' },
+    h('div', null, feld('situation', 2, 'Was ist passiert')),
+    h('div', null, feld('text', 7, 'Was würde ich einer Freundin sagen, der genau das passiert ist',
+      'Schreib es so, wie du es ihr wirklich sagen würdest.')),
+    h('div', { class: 'aktionen' }, h('span', { class: 'flex' }),
+      h('button', { class: 'speichern', 'aria-label': 'Speichern', onclick: () => {
+        if (leer(m.situation) && leer(m.text)) { toast('Noch nichts geschrieben.', true); return; }
+        D.briefe.push({ id: uid(), datum: heute(), situation: m.situation, text: m.text, notiz: '', erstellt: jetzt() });
+        if (!speichern()) { D.briefe.pop(); return; }
+        toast('Gespeichert');
+        S.briefEntwurf = { situation: '', text: '' };
+        briefMerken();
+        render();
+      } }, icon('check', 30))));
+}
+function briefListe() {
+  const bereit = D.briefe.filter(b => b.datum <= plusTage(heute(), -WARTETAGE)).sort((a, b) => b.datum.localeCompare(a.datum));
+  return bereit.length
+    ? h('div', { class: 'raster' }, bereit.map(b => h('button', { class: 'briefkarte', onclick: () => { S.briefOffen = b.id; render(); } },
+      h('span', { class: 'datum' }, fmt(b.datum)), h('span', null, kurz(b.situation || b.text, 90)))))
+    : h('p', { class: 'leer' }, 'Briefe erscheinen hier frühestens drei Tage nach dem Schreiben.');
+}
+// Abbrechen oder ein leeres Feld lösen nichts aus: keine Nachfrage, kein Hinweis, der Brief bleibt einfach in der Liste.
+function briefLesen(b) {
+  let ich = false;
+  return h('div', null,
+    h('div', { class: 'aktionen' },
+      h('button', { class: 'pille', onclick: () => { S.briefOffen = null; render(); } }, icon('links', 16), 'Liste'),
+      h('span', { class: 'muted klein' }, fmt(b.datum)), h('span', { class: 'flex' }),
+      h('button', { class: 'rund gefahr', 'aria-label': 'Brief löschen', onclick: () => {
+        if (!confirm('Diesen Brief löschen?')) return;
+        D.briefe = D.briefe.filter(x => x !== b); speichern(); S.briefOffen = null; render();
+      } }, icon('muell'))),
+    leer(b.situation) ? null : h('p', { class: 'muted' }, b.situation),
+    live(re => h('div', null,
+      leer(b.text) ? null : h('button', { class: 'schalter' + (ich ? ' an' : ''), role: 'switch', 'aria-checked': String(ich),
+        onclick: () => { ich = !ich; re(); } }, h('span', { class: 'spur' }), 'an mich gerichtet'),
+      leer(b.text) ? null : h('div', { class: 'brief-text' }, ich ? inIchForm(b.text) : b.text))),
+    h('div', { class: 'titel-klein' }, 'Wie war das zu lesen?'),
+    h('textarea', { rows: 2, value: b.notiz || '', 'aria-label': 'Wie war das zu lesen?', oninput: e => { b.notiz = e.target.value; spaeter(); } }));
+}
+// Stellt die Du-Form auf die Ich-Form um (Pronomen und das zugehörige Verb). Eine Näherung, kein vollständiges Regelwerk.
+const PRONOMEN = { du: 'ich', dich: 'mich', dir: 'mir', dein: 'mein', deine: 'meine', deinen: 'meinen', deinem: 'meinem',
+  deiner: 'meiner', deines: 'meines', deins: 'meins' };
+const VERBEN = { bist: 'bin', hast: 'habe', wirst: 'werde', kannst: 'kann', musst: 'muss', darfst: 'darf', sollst: 'soll', willst: 'will',
+  magst: 'mag', weisst: 'weiss', 'weißt': 'weiß', warst: 'war', siehst: 'sehe', gibst: 'gebe', nimmst: 'nehme', sprichst: 'spreche',
+  'fährst': 'fahre', 'läufst': 'laufe', 'schläfst': 'schlafe', 'hältst': 'halte', 'trägst': 'trage', vergisst: 'vergesse', liest: 'lese',
+  isst: 'esse', triffst: 'treffe', hilfst: 'helfe', wirfst: 'werfe', 'lässt': 'lasse', 'fällst': 'falle', vergibst: 'vergebe', brichst: 'breche' };
+const KEIN_VERB = new Set(['selbst', 'sonst', 'fast', 'erst', 'zuerst', 'meist', 'längst', 'jüngst', 'just', 'nächst', 'ernst', 'fest',
+  'umsonst', 'zumindest', 'mindest']);
+function inIchForm(text) {
+  const t = String(text || '').split(/([\p{L}]+)/u); // ungerade Stellen sind Wörter
+  const satzanfang = i => { for (let j = i - 1; j >= 0; j--) { if (j % 2 === 1 && t[j]) return false; if (/[.!?:\n]/.test(t[j])) return true; } return true; };
+  const gross = s => s[0].toUpperCase() + s.slice(1);
+  const verb = j => {
+    const w = t[j], k = w.toLowerCase();
+    if (w[0] !== k[0] && !satzanfang(j)) return null; // grossgeschrieben mitten im Satz: Nomen
+    let r = VERBEN[k];
+    if (!r) {
+      if (KEIN_VERB.has(k) || k.length < 4 || !k.endsWith('st')) return null;
+      r = k.endsWith('est') ? k.slice(0, -2) : k.slice(0, -2) + 'e';
+    }
+    return w[0] !== k[0] ? gross(r) : r;
+  };
+  const geaendert = new Set();
+  for (let i = 1; i < t.length; i += 2) {
+    const k = t[i].toLowerCase();
+    if (!(k in PRONOMEN) || geaendert.has(i)) continue;
+    t[i] = satzanfang(i) ? gross(PRONOMEN[k]) : PRONOMEN[k];
+    if (k !== 'du') continue;
+    // Verb direkt daneben ("du hast", "hast du"), sonst das letzte passende Wort im Teilsatz ("dass du müde bist").
+    const kandidaten = [];
+    for (const r of [1, -1]) { const j = i + 2 * r; if (j > 0 && j < t.length && /^[ \t]+$/.test(t[i + r])) kandidaten.push(j); }
+    const imSatz = [];
+    for (let j = i + 2; j < t.length && !/[.,!?;:\n]/.test(t[j - 1]); j += 2) imSatz.push(j);
+    for (const j of [...kandidaten, ...imSatz.reverse()]) {
+      if (geaendert.has(j) || t[j].toLowerCase() in PRONOMEN) continue;
+      const v = verb(j);
+      if (v) { t[j] = v; geaendert.add(j); break; }
+    }
+  }
+  return t.join('');
+}
+
+/* Modul 4: Todos für Psychotherapie und Ergotherapie */
+function modTodos(m) {
+  const u = S.unter.todos;
+  return h('div', null,
+    modulKopf(m, reiterleiste(u, [...LISTEN, ['termin', 'Nächster Termin']], k => { S.unter.todos = k; render(); })),
+    u === 'termin' ? naechsterTermin() : todoListe(u));
+}
+function todoListe(liste) {
+  const neu = S.todoNeu;
+  const hinzu = () => {
+    if (leer(neu.text) && leer(neu.anker)) { toast('Erst etwas eintragen.', true); return; }
+    D.todos.push({ id: uid(), liste, typ: neu.typ, text: neu.text.trim(), anker: neu.typ === 'hausaufgabe' ? neu.anker.trim() : '',
+      erledigt: false, erstellt: jetzt() });
+    if (!speichern()) { D.todos.pop(); return; }
+    neu.text = ''; neu.anker = '';
+    render();
+  };
+  const enter = e => { if (e.key === 'Enter') hinzu(); };
+  const form = live(re => h('div', { class: 'todo-neu' },
+    h('div', { class: 'neu-zeile' },
+      h('input', { placeholder: neu.typ === 'satz' ? 'Satz, den ich sagen will' : 'Hausaufgabe', value: neu.text, 'aria-label': 'Text',
+        autocomplete: 'off', oninput: e => { neu.text = e.target.value; }, onkeydown: enter }),
+      h('button', { class: 'rund primaer', 'aria-label': 'Hinzufügen', onclick: hinzu }, icon('plus'))),
+    h('div', { class: 'reihe', style: { 'margin-top': '8px' } },
+      [['hausaufgabe', 'Hausaufgabe'], ['satz', 'Satz, den ich sagen will']].map(([v, l]) => h('button', { class: 'pille' + (neu.typ === v ? ' an' : ''),
+        'aria-pressed': String(neu.typ === v), onclick: () => { neu.typ = v; re(); } }, l))),
+    neu.typ === 'hausaufgabe' ? h('div', { class: 'anker' }, icon('anker', 18),
+      h('input', { placeholder: 'Woran hänge ich das? Zum Beispiel: direkt nach dem Zähneputzen', value: neu.anker, 'aria-label': 'Anker',
+        autocomplete: 'off', oninput: e => { neu.anker = e.target.value; }, onkeydown: enter })) : null));
+  const alle = D.todos.filter(t => t.liste === liste), offen = alle.filter(t => !t.erledigt), fertig = alle.filter(t => t.erledigt);
+  const gruppe = (typ, titel, ic) => {
+    const l = offen.filter(t => t.typ === typ);
+    return l.length ? h('section', null, h('div', { class: 'titel-klein' }, icon(ic, 16), titel), h('div', { class: 'todos', style: { 'margin-top': 0 } }, l.map(todoZeile))) : null;
+  };
+  return h('div', null, form, gruppe('hausaufgabe', 'Hausaufgaben', 'anker'), gruppe('satz', 'Sätze', 'deutung'),
+    fertig.length ? h('details', { class: 'erledigt-bereich' }, h('summary', null, 'erledigt'), h('div', { class: 'todos' }, fertig.map(todoZeile))) : null);
+}
+function todoZeile(t) {
+  return h('div', { class: 'todo' + (t.erledigt ? ' fertig' : '') },
+    h('button', { class: 'haken' + (t.erledigt ? ' an' : ''), role: 'checkbox', 'aria-checked': String(t.erledigt), 'aria-label': 'erledigt',
+      onclick: () => { t.erledigt = !t.erledigt; t.erledigtAm = t.erledigt ? jetzt() : null; speichern(); render(); } }, t.erledigt ? icon('check', 18) : null),
+    h('input', { class: 'ttext', value: t.text, 'aria-label': 'Text', oninput: e => { t.text = e.target.value; spaeter(); } }),
+    h('button', { class: 'rund klein', 'aria-label': 'Löschen', onclick: () => {
+      if (!confirm('Löschen?')) return;
+      D.todos = D.todos.filter(x => x !== t); speichern(); render();
+    } }, icon('x', 16)),
+    t.typ === 'hausaufgabe' ? h('div', { class: 'anker' }, icon('anker', 16),
+      h('input', { value: t.anker || '', placeholder: 'Woran hänge ich das?', 'aria-label': 'Anker', oninput: e => { t.anker = e.target.value; spaeter(); } })) : null);
+}
+function naechsterTermin() {
+  const liste = S.terminListe, name = (LISTEN.find(x => x[0] === liste) || LISTEN[0])[1];
+  const saetze = D.todos.filter(t => t.liste === liste && t.typ === 'satz' && !t.erledigt && !leer(t.text));
+  return h('div', null,
+    h('div', { class: 'reihe nicht-drucken', style: { 'margin-bottom': '18px' } },
+      LISTEN.map(([k, l]) => h('button', { class: 'pille' + (liste === k ? ' an' : ''), onclick: () => { S.terminListe = k; render(); } }, l)),
+      h('span', { class: 'flex' }),
+      saetze.length ? h('button', { class: 'primaer-knopf', onclick: () => window.print() }, icon('drucken', 20), 'Drucken') : null),
+    h('p', { class: 'nur-druck' }, name + ' · ' + fmt(heute())),
+    saetze.length ? h('ol', { class: 'saetze' }, saetze.map(t => h('li', null, t.text))) : h('p', { class: 'leer' }, 'Keine offenen Sätze.'));
+}
+
+/* ---------- Rahmen ---------- */
+const ANSICHTEN = [
+  ['fokus', 'Fokus', 'Fokus', 'fokus', vFokus],
+  ['heute', 'Heute', 'Heute', 'heute', vHeute],
+  ['sammlung', 'Sammlung', 'Sammlung', 'sammlung', vSammlung],
+  ['diagnosen', 'ADHS & Depression', 'ADHS/Dep.', 'venn', vDiagnosen],
+  ['strategien', 'Strategien', 'Strategien', 'strategien', vStrategien],
+  ['termin', 'Termin', 'Termin', 'termin', vTermin],
+  ['einstellungen', 'Einstellungen', 'Optionen', 'einstellungen', vEinstellungen],
+];
+function kaputtHinweis() {
+  return h('div', { class: 'banner' },
+    h('strong', null, 'Gespeicherte Daten nicht lesbar. '), KAPUTT.grund, ' Sie wurden nicht überschrieben; bis das geklärt ist, speichert die App nichts.',
+    h('div', { class: 'reihe' },
+      KAPUTT.raw != null ? h('button', { class: 'primaer-knopf', onclick: () => download('therapiebox-rohdaten-' + heute() + '.txt', KAPUTT.raw, 'text/plain') }, icon('export', 18), 'Rohdaten sichern') : null,
+      h('button', { class: 'pille', onclick: () => gehe('einstellungen') }, icon('import', 18), 'Sicherung importieren'),
+      h('button', { class: 'pille gefahr', onclick: () => {
+        if (!confirm('Die unlesbaren Daten endgültig verwerfen und leer beginnen?')) return;
+        KAPUTT = null; D = neueDaten(); speichern(); render();
+      } }, 'Verwerfen und neu beginnen')));
+}
+function render() {
+  const knopf = ([k, lang, kurzL, ic]) => h('button', { class: S.ansicht === k ? 'an' : '', 'aria-label': lang, title: lang, onclick: () => gehe(k) },
+    icon(ic), h('span', { class: 'lang' }, lang), h('span', { class: 'kurz' }, kurzL));
+  $('nav').replaceChildren(h('div', { class: 'marke' }, 'Therapiebox'), ...ANSICHTEN.slice(0, 6).map(knopf), h('div', { class: 'sep' }), knopf(ANSICHTEN[6]));
+  const v = ANSICHTEN.find(a => a[0] === S.ansicht) || ANSICHTEN[0];
+  $('main').replaceChildren(...(KAPUTT ? [kaputtHinweis()] : []), v[4]());
+}
+function gehe(ansicht) { sofort(); S.ansicht = ansicht; render(); scrollTo(0, 0); }
+
+// Bittet den Browser, den Speicher dieser Seite nicht von sich aus zu leeren (wirkt unter https).
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+laden();
+render();
+if (MIGRATION) umstellungAnbieten();
+</script>
+</body>
+</html>
